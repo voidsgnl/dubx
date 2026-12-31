@@ -284,7 +284,9 @@ async def test_timing_fit_creates_child_revision_and_preserves_parent(
     assert service.get_voice_revision(media_id, parent["voice_revision_id"])["segments"][0]["duration_seconds"] == 1.2
 
 
-def test_timing_fit_rejects_excessive_correction(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_timing_fit_rejects_excessive_correction(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
     media_id, translation_id = make_translation(tmp_path)
     # A valid voice revision is required before the correction can be assessed.
@@ -296,6 +298,7 @@ def test_timing_fit_rejects_excessive_correction(tmp_path: Path, monkeypatch: py
     monkeypatch.setattr(service, "_get_provider", lambda: FakeVoiceProvider())
 
     import asyncio
+
     parent = asyncio.run(
         service.generate_translation_voices(
             media_id, translation_id, VoiceGenerationRequest(default_voice_id="voice-a")

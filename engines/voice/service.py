@@ -535,6 +535,10 @@ def fit_voice_segment_timing(
         if frames <= 0 or sample_rate <= 0:
             raise VoiceGenerationError("FFmpeg produced an empty WAV file.", 422)
         actual_duration = frames / sample_rate
+        if abs((actual_duration / target_duration) - 1.0) > request.tolerance_ratio:
+            raise VoiceGenerationError(
+                "FFmpeg output did not reach the requested timing tolerance.", 422
+            )
         updated_segments = [dict(item) for item in segments]
         updated_segments[segment_index].update(
             {
