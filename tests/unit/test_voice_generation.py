@@ -45,9 +45,7 @@ def make_translation(root: Path) -> tuple[str, str]:
         "parent_id": None,
         "created_at": "2026-12-31T00:00:00+00:00",
     }
-    (directory / f"{translation_id}.json").write_text(
-        json.dumps(payload), encoding="utf-8"
-    )
+    (directory / f"{translation_id}.json").write_text(json.dumps(payload), encoding="utf-8")
     return media_id, translation_id
 
 
@@ -125,9 +123,7 @@ async def test_missing_voice_model_is_reported_without_creating_revision(
     monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
     monkeypatch.setenv("DUBX_PIPER_VOICES", str(tmp_path / "missing-voices"))
     media_id, translation_id = make_translation(tmp_path)
-    request = VoiceGenerationRequest(
-        default_voice_id="missing-voice"
-    )
+    request = VoiceGenerationRequest(default_voice_id="missing-voice")
     with pytest.raises(service.VoiceGenerationError, match="requires a local"):
         await service.generate_translation_voices(media_id, translation_id, request)
     assert not (tmp_path / media_id / "artifacts" / "voice").exists()
@@ -175,9 +171,12 @@ async def test_regenerating_one_segment_creates_child_and_preserves_other_audio(
     child_dir = Path(child["artifact_directory"])
     assert (child_dir / "segment_00001.wav").read_bytes() == untouched_before
     assert (original_dir / "segment_00000.wav").is_file()
-    assert service.get_voice_revision(media_id, original["voice_revision_id"])[
-        "segments"
-    ][0]["voice_id"] == "voice-a"
+    assert (
+        service.get_voice_revision(media_id, original["voice_revision_id"])["segments"][0][
+            "voice_id"
+        ]
+        == "voice-a"
+    )
 
 
 @pytest.mark.asyncio
@@ -211,7 +210,7 @@ async def test_pronunciation_overrides_are_applied_and_recorded(
         ),
     )
 
-    assert provider.spoken_text == ["bon-ZHOOR", "Au revoir."]
+    assert provider.spoken_text == ["bon-ZHOOR.", "Au revoir."]
     assert result["pronunciation_overrides"] == {"Bonjour": "bon-ZHOOR"}
     assert result["segments"][0]["translated_text"] == "Bonjour."
     assert result["segments"][0]["synthesis_text"] == "bon-ZHOOR."

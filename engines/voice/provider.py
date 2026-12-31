@@ -25,9 +25,7 @@ class PiperVoiceProvider:
         self.executable = executable or os.getenv("DUBX_PIPER_EXECUTABLE", "piper")
         self.timeout = timeout
 
-    def synthesize(
-        self, text: str, *, voice_model: Path, output_path: Path
-    ) -> dict[str, object]:
+    def synthesize(self, text: str, *, voice_model: Path, output_path: Path) -> dict[str, object]:
         executable = shutil.which(self.executable)
         if executable is None:
             raise RuntimeError(
@@ -35,11 +33,7 @@ class PiperVoiceProvider:
                 "DUBX_PIPER_EXECUTABLE if its command has a different name."
             )
         config_path = Path(f"{voice_model}.json")
-        if (
-            not voice_model.is_file()
-            or voice_model.suffix != ".onnx"
-            or not config_path.is_file()
-        ):
+        if not voice_model.is_file() or voice_model.suffix != ".onnx" or not config_path.is_file():
             raise RuntimeError(
                 "The selected Piper voice requires both its .onnx model and matching "
                 ".onnx.json configuration."

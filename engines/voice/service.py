@@ -64,9 +64,7 @@ def _apply_pronunciation(text: str, overrides: dict[str, str]) -> str:
         return text
     pronunciations = {source.casefold(): value for source, value in overrides.items()}
     alternatives = sorted(overrides, key=len, reverse=True)
-    pattern = re.compile(
-        "|".join(re.escape(item) for item in alternatives), re.IGNORECASE
-    )
+    pattern = re.compile("|".join(re.escape(item) for item in alternatives), re.IGNORECASE)
     return pattern.sub(lambda match: pronunciations[match.group(0).casefold()], text)
 
 
@@ -210,7 +208,6 @@ async def generate_translation_voices(
     }
 
 
-
 def list_available_voices() -> list[dict[str, str]]:
     """List configured Piper voices without exposing model filesystem paths."""
     root = _voice_root()
@@ -239,9 +236,8 @@ def get_voice_revision(media_id: str, revision_id: str) -> dict[str, object]:
         raise VoiceGenerationError("Invalid voice revision identifier.", 400)
     directory = _voice_dir(media_id)
     manifest_path = directory / canonical / "manifest.json"
-    if (
-        not manifest_path.is_file()
-        or not manifest_path.resolve().is_relative_to(directory.resolve())
+    if not manifest_path.is_file() or not manifest_path.resolve().is_relative_to(
+        directory.resolve()
     ):
         raise VoiceGenerationError("Voice revision not found.", 404)
     try:
@@ -251,7 +247,6 @@ def get_voice_revision(media_id: str, revision_id: str) -> dict[str, object]:
     if not isinstance(manifest, dict) or manifest.get("media_id") != media_id:
         raise VoiceGenerationError("Stored voice revision metadata is invalid.", 500)
     return {**manifest, "artifact_directory": str(manifest_path.parent)}
-
 
 
 async def regenerate_voice_segment(
@@ -310,11 +305,7 @@ async def regenerate_voice_segment(
         }
         segment_overrides = dict(parent.get("segment_voice_overrides", {}))
         segment_overrides[str(segment_index)] = voice_id
-        manifest = {
-            key: value
-            for key, value in parent.items()
-            if key != "artifact_directory"
-        }
+        manifest = {key: value for key, value in parent.items() if key != "artifact_directory"}
         manifest.update(
             {
                 "voice_revision_id": revision_id_new,

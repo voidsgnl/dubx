@@ -9,9 +9,7 @@ from apps.api.main import app
 from engines.voice import service
 
 
-def test_voice_generation_api_creates_per_segment_artifacts(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_voice_generation_api_creates_per_segment_artifacts(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
     voice_root = tmp_path / "voices"
     voice_root.mkdir()
@@ -27,24 +25,28 @@ def test_voice_generation_api_creates_per_segment_artifacts(
     translations.mkdir(parents=True)
     translation_id = str(uuid.uuid4())
     (translations / f"{translation_id}.json").write_text(
-        json.dumps({
-            "media_id": media_id,
-            "source_transcript_id": str(uuid.uuid4()),
-            "source_language": "en",
-            "target_language": "fr",
-            "provider": "test",
-            "segments": [{
-                "source_segment_index": 0,
-                "start": 0.0,
-                "end": 1.0,
-                "source_text": "Hello.",
-                "translated_text": "Bonjour.",
-                "speaker_id": "speaker_001",
-            }],
-            "translation_id": translation_id,
-            "parent_id": None,
-            "created_at": "now",
-        }),
+        json.dumps(
+            {
+                "media_id": media_id,
+                "source_transcript_id": str(uuid.uuid4()),
+                "source_language": "en",
+                "target_language": "fr",
+                "provider": "test",
+                "segments": [
+                    {
+                        "source_segment_index": 0,
+                        "start": 0.0,
+                        "end": 1.0,
+                        "source_text": "Hello.",
+                        "translated_text": "Bonjour.",
+                        "speaker_id": "speaker_001",
+                    }
+                ],
+                "translation_id": translation_id,
+                "parent_id": None,
+                "created_at": "now",
+            }
+        ),
         encoding="utf-8",
     )
 

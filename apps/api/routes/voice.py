@@ -7,8 +7,8 @@ from core.voice import VoiceGenerationRequest, VoiceSegmentRegenerationRequest
 from engines.voice.service import (
     VoiceGenerationError,
     generate_translation_voices,
-    get_voice_segment_audio,
     get_voice_revision,
+    get_voice_segment_audio,
     list_available_voices,
     list_voice_revisions,
     regenerate_voice_segment,
@@ -48,9 +48,7 @@ async def regenerate_media_voice_segment(
     request: VoiceSegmentRegenerationRequest,
 ) -> dict[str, object]:
     try:
-        return await regenerate_voice_segment(
-            media_id, revision_id, segment_index, request
-        )
+        return await regenerate_voice_segment(media_id, revision_id, segment_index, request)
     except VoiceGenerationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 

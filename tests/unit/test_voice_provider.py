@@ -1,5 +1,4 @@
 import sys
-import wave
 from pathlib import Path
 
 import pytest
