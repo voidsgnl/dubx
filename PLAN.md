@@ -156,7 +156,9 @@ Align visible mouth movement with the generated dialogue.
 
 - [x] Define shared segment-level lip-sync input/result contracts and a provider protocol. The contract carries source timing, speaker identity, optional reviewed face-track selection, confidence, warnings, and an explicit synchronized/skipped outcome.
 - [x] Evaluate suitable implementations and document the initial backend decision (MuseTalk 1.5 selected as the first integration candidate; GPU deployment and dataset/third-party licensing checks remain prerequisites).
-- [x] Add a persisted per-project lip-sync setting, defaulting to off, with API read/update endpoints.\n- [~] Define a versioned isolated worker protocol and host-side subprocess adapter (implemented; tests authored but execution verification remains pending).
+- [x] Add a persisted per-project lip-sync setting, defaulting to off, with API read/update endpoints.
+- [ ] Associate detected faces with speakers where possible.
+- [~] Define a versioned isolated worker protocol and host-side subprocess adapter (implemented; tests authored but execution verification remains pending).
 - [ ] Generate synchronized video segments with a concrete provider.
 - [ ] Handle scenes with multiple visible speakers, off-screen dialogue, and uncertain face matches.
 - [ ] Provide a way to review synchronization before final rendering.

@@ -6,7 +6,11 @@ from core.dubbing import DubbingSettings
 from core.speech import TranscriptEdit
 from engines.media.audio import AudioExtractionError, extract_audio
 from engines.media.service import MediaImportError, import_media
-from engines.media.settings import (\n    DubbingSettingsError,\n    get_dubbing_settings,\n    save_dubbing_settings,\n)
+from engines.media.settings import (
+    DubbingSettingsError,
+    get_dubbing_settings,
+    save_dubbing_settings,
+)
 from engines.speaker.service import DiarizationError, diarize_transcript
 from engines.speech.service import (
     TranscriptionError,
