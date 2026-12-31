@@ -15,6 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 speech = ["faster-whisper>=1.1"]
+diarization = ["pyannote.audio>=3.3"]
 
 [dependency-groups]
 dev = [
