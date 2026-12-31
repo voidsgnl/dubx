@@ -103,3 +103,12 @@ class VoiceSegmentRegenerationRequest(BaseModel):
                 "Pronunciation entries must contain non-empty text up to 200 characters."
             )
         return value
+
+
+class VoiceSegmentTimingFitRequest(BaseModel):
+    """Conservative limits for fitting one generated segment to its source window."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    tolerance_ratio: float = Field(default=0.10, ge=0.0, le=0.5)
+    max_tempo_factor: float = Field(default=1.25, ge=1.0, le=1.5)

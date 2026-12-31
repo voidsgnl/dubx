@@ -3,13 +3,18 @@
 from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import FileResponse
 
-from core.voice import VoiceGenerationRequest, VoiceSegmentRegenerationRequest
+from core.voice import (
+    VoiceGenerationRequest,
+    VoiceSegmentRegenerationRequest,
+    VoiceSegmentTimingFitRequest,
+)
 from engines.voice.service import (
     VoiceGenerationError,
     generate_translation_voices,
     get_voice_revision,
     analyze_voice_timing,
     get_voice_segment_audio,
+    fit_voice_segment_timing,
     list_available_voices,
     list_voice_revisions,
     regenerate_voice_segment,

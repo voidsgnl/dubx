@@ -5,12 +5,18 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import uuid
+import wave
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 
-from core.voice import VoiceGenerationRequest, VoiceSegmentRegenerationRequest
+from core.voice import (
+    VoiceGenerationRequest,
+    VoiceSegmentRegenerationRequest,
+    VoiceSegmentTimingFitRequest,
+)
 from engines.media.audio import AudioExtractionError, _find_source
 from engines.translation.service import TranslationError, get_translation
 from engines.voice.provider import PiperVoiceProvider, VoiceProvider
@@ -445,6 +451,134 @@ def analyze_voice_timing(
         "segment_count": len(results),
         "within_tolerance_count": sum(item["fit"] == "fits" for item in results),
         "segments": results,
+    }
+
+
+
+def fit_voice_segment_timing(
+    media_id: str,
+    revision_id: str,
+    segment_index: int,
+    request: VoiceSegmentTimingFitRequest,
+) -> dict[str, object]:
+    """Create an immutable child revision with one WAV fitted using FFmpeg atempo."""
+    if segment_index < 0:
+        raise VoiceGenerationError("Segment index must be zero or greater.", 422)
+    parent = get_voice_revision(media_id, revision_id)
+    segments = parent["segments"]
+    if segment_index >= len(segments):
+        raise VoiceGenerationError("Voice segment index is out of range.", 404)
+
+    segment = segments[segment_index]
+    target_duration = float(segment["end"]) - float(segment["start"])
+    generated_duration = float(segment["duration_seconds"])
+    if target_duration <= 0 or generated_duration <= 0:
+        raise VoiceGenerationError("Segment has invalid source or generated duration.", 500)
+    duration_ratio = generated_duration / target_duration
+    if abs(duration_ratio - 1.0) <= request.tolerance_ratio:
+        raise VoiceGenerationError("Segment is already within the requested timing tolerance.", 409)
+
+    # atempo > 1 speeds up playback; < 1 slows it down.
+    tempo_factor = duration_ratio
+    if not (1.0 / request.max_tempo_factor <= tempo_factor <= request.max_tempo_factor):
+        raise VoiceGenerationError(
+            "Required timing correction exceeds the configured tempo limit. "
+            "Regenerate the dialogue with a different speaking rate or edit its translation.",
+            422,
+        )
+    executable = shutil.which(os.getenv("DUBX_FFMPEG_EXECUTABLE", "ffmpeg"))
+    if executable is None:
+        raise VoiceGenerationError("FFmpeg is not installed or not on PATH.", 503)
+
+    directory = _voice_dir(media_id)
+    source_directory = Path(parent["artifact_directory"]).resolve()
+    if not source_directory.is_relative_to(directory.resolve()):
+        raise VoiceGenerationError("Invalid voice revision path.", 400)
+    filename = f"segment_{segment_index:05d}.wav"
+    if segment.get("audio_file") != filename:
+        raise VoiceGenerationError("Stored voice segment metadata is invalid.", 500)
+    source_audio = (source_directory / filename).resolve()
+    if not source_audio.is_relative_to(source_directory) or not source_audio.is_file():
+        raise VoiceGenerationError("Generated voice audio was not found.", 404)
+
+    new_revision_id = str(uuid.uuid4())
+    temporary = directory / f".{new_revision_id}.partial"
+    destination = directory / new_revision_id
+    try:
+        shutil.copytree(source_directory, temporary)
+        output_audio = temporary / filename
+        result = subprocess.run(
+            [
+                executable, "-y", "-i", str(source_audio), "-vn",
+                "-af", f"atempo={tempo_factor:.6f}",
+                "-c:a", "pcm_s16le", str(output_audio),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=180,
+            check=False,
+        )
+        if result.returncode != 0:
+            detail = result.stderr.strip().splitlines()
+            raise VoiceGenerationError(
+                f"FFmpeg timing correction failed: {detail[-1] if detail else 'unknown error'}",
+                422,
+            )
+        try:
+            with wave.open(str(output_audio), "rb") as audio:
+                frames = audio.getnframes()
+                sample_rate = audio.getframerate()
+                channels = audio.getnchannels()
+                sample_width = audio.getsampwidth()
+        except (OSError, wave.Error) as exc:
+            raise VoiceGenerationError("FFmpeg did not produce a valid WAV file.", 422) from exc
+        if frames <= 0 or sample_rate <= 0:
+            raise VoiceGenerationError("FFmpeg produced an empty WAV file.", 422)
+        actual_duration = frames / sample_rate
+        updated_segments = [dict(item) for item in segments]
+        updated_segments[segment_index].update(
+            {
+                "duration_seconds": actual_duration,
+                "sample_rate": sample_rate,
+                "channels": channels,
+                "sample_width_bytes": sample_width,
+                "size_bytes": output_audio.stat().st_size,
+                "timing_adjustment": {
+                    "method": "ffmpeg_atempo",
+                    "tempo_factor": round(tempo_factor, 6),
+                    "original_duration_seconds": generated_duration,
+                    "target_duration_seconds": target_duration,
+                    "actual_duration_seconds": actual_duration,
+                },
+            }
+        )
+        manifest = {key: value for key, value in parent.items() if key != "artifact_directory"}
+        manifest.update(
+            {
+                "voice_revision_id": new_revision_id,
+                "parent_voice_revision_id": revision_id,
+                "segments": updated_segments,
+                "created_at": datetime.now(UTC).isoformat(),
+            }
+        )
+        (temporary / "manifest.json").write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        temporary.replace(destination)
+    except subprocess.TimeoutExpired as exc:
+        shutil.rmtree(temporary, ignore_errors=True)
+        raise VoiceGenerationError("FFmpeg timing correction timed out.", 504) from exc
+    except VoiceGenerationError:
+        shutil.rmtree(temporary, ignore_errors=True)
+        raise
+    except Exception as exc:
+        shutil.rmtree(temporary, ignore_errors=True)
+        raise VoiceGenerationError(f"Could not fit voice segment timing: {exc}", 422) from exc
+
+    return {
+        **manifest,
+        "artifact_directory": str(destination),
+        "status": "voice_segment_timing_adjusted",
     }
 
 

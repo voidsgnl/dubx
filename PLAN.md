@@ -142,11 +142,11 @@ Improve the expressive quality and fit of generated dialogue.
 - [x] Represent delivery instructions and supported emotion metadata at default, speaker, and segment level.
 - [x] Preserve per-speaker delivery profiles across that speaker's segments; retain per-segment overrides.
 - [x] Compare generated segment duration with the source dialogue window through a timing assessment API.
-- [ ] Adjust pacing and timing without making speech unintelligible.
-- [ ] Provide manual timing correction and segment preview (audio preview exists; manual timing edits remain outstanding).
+- [x] Apply conservative post-generation timing correction with FFmpeg `atempo`, retaining immutable parent revisions and unchanged sibling audio.
+- [~] Provide manual timing correction and segment preview (single-segment automatic fit and preview are implemented; interactive timeline editing remains outstanding).
 - [x] Record when the current provider does not apply expressive instructions instead of implying that emotion was synthesized.
 
-**Current implementation:** Delivery metadata is persisted in immutable voice manifests with precedence of segment override, speaker profile, then default profile. The timing endpoint compares generated WAV duration with the source segment window and reports `fits`, `too_short`, or `too_long`. The current Piper adapter is not yet applying expressive metadata or duration fitting; manifests explicitly label delivery as `metadata_only`.
+**Current implementation:** Delivery metadata is persisted in immutable voice manifests with precedence of segment override, speaker profile, then default profile. The timing endpoint compares generated WAV duration with the source segment window and reports `fits`, `too_short`, or `too_long`. Piper applies speaking-rate instructions during synthesis. The timing-fit endpoint uses FFmpeg's `atempo` filter to create a new immutable child revision for a single segment, with a default maximum tempo factor of 1.25 and a configurable tolerance; other segment files and the parent revision remain unchanged. Emotion and delivery labels remain metadata-only in the Piper adapter.
 
 **Completion criteria:** Generated dialogue can be reviewed and adjusted to fit the scene with controllable delivery.
 
@@ -224,7 +224,7 @@ Improve scale, language coverage, extensibility, and reliability.
 
 **Continue Phase 7: Emotion, delivery, and timing.**
 
-The first Phase 7 slice adds provider-independent emotion and delivery instructions, speaker-level profiles, segment overrides, and a timing assessment endpoint. Piper now applies speaking-rate instructions through its native length-scale control (0.75x–1.25x), including single-segment regeneration. Emotion and delivery labels remain metadata-only in the Piper adapter. Next, add safe manual timing adjustments and verify generated audio against target windows. Separately, run the outstanding Phase 6 voice-generation tests and validate real Piper output with installed models before treating voice generation as runtime-verified.
+The first Phase 7 slice adds provider-independent emotion and delivery instructions, speaker-level profiles, segment overrides, and a timing assessment endpoint. Piper now applies speaking-rate instructions through its native length-scale control (0.75x–1.25x), including single-segment regeneration. Emotion and delivery labels remain metadata-only in the Piper adapter. Next, add interactive timeline-based manual timing adjustments and verify real FFmpeg output against target windows. Separately, run the outstanding Phase 6 voice-generation tests and validate real Piper output with installed models before treating voice generation as runtime-verified.
 
 ## 5. Architecture direction
 
@@ -271,7 +271,7 @@ A milestone is complete when:
 | Speaker diarization | Local pyannote adapter, overlap assignment, and API revision flow implemented; verification pending |
 | Translation | Local Argos provider, aligned segment translation, immutable revisions, edit API, and configurable fit review implemented; runtime verification, language-pair evaluation, and concise alternatives pending |
 | Voice generation | Local Piper provider, voice catalog, per-speaker assignments, pronunciation overrides, per-segment WAV artifacts, audio preview, immutable manifests, single-segment regeneration, delivery metadata, and timing assessment implemented; runtime verification pending |
-| Emotion, delivery, and timing | Piper speaking-rate control and duration assessment implemented; expressive emotion synthesis and post-generation timing correction not yet implemented |
+| Emotion, delivery, and timing | Piper speaking-rate control, duration assessment, and conservative FFmpeg single-segment timing fit implemented; expressive emotion synthesis and interactive timeline editing remain outstanding |
 | Lip synchronization | Not started |
 | Audio mixing | Not started |
 | Final rendering | Not started |

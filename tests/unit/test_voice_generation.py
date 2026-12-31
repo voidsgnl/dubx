@@ -5,7 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from core.voice import DeliveryInstruction, SpeakerVoiceAssignment, VoiceGenerationRequest
+from core.voice import (
+    DeliveryInstruction,
+    SpeakerVoiceAssignment,
+    VoiceGenerationRequest,
+    VoiceSegmentTimingFitRequest,
+)
 from engines.voice import service
 
 
@@ -220,3 +225,87 @@ async def test_pronunciation_overrides_are_applied_and_recorded(
     assert result["pronunciation_overrides"] == {"Bonjour": "bon-ZHOOR"}
     assert result["segments"][0]["translated_text"] == "Bonjour."
     assert result["segments"][0]["synthesis_text"] == "bon-ZHOOR."
+
+
+@pytest.mark.asyncio
+async def test_timing_fit_creates_child_revision_and_preserves_parent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
+    voice_root = tmp_path / "voices"
+    voice_root.mkdir()
+    (voice_root / "voice-a.onnx").write_bytes(b"model")
+    (voice_root / "voice-a.onnx.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("DUBX_PIPER_VOICES", str(voice_root))
+    monkeypatch.setattr(service, "_get_provider", lambda: FakeVoiceProvider())
+    media_id, translation_id = make_translation(tmp_path)
+    parent = await service.generate_translation_voices(
+        media_id, translation_id, VoiceGenerationRequest(default_voice_id="voice-a")
+    )
+    parent_dir = Path(parent["artifact_directory"])
+    parent_manifest_path = parent_dir / "manifest.json"
+    parent_manifest = json.loads(parent_manifest_path.read_text(encoding="utf-8"))
+    parent_manifest["segments"][0]["duration_seconds"] = 1.2
+    parent_manifest_path.write_text(json.dumps(parent_manifest), encoding="utf-8")
+    with wave.open(str(parent_dir / "segment_00000.wav"), "wb") as audio:
+        audio.setnchannels(1)
+        audio.setsampwidth(2)
+        audio.setframerate(16000)
+        audio.writeframes(b"\\x00\\x00" * 19200)
+    untouched = (parent_dir / "segment_00001.wav").read_bytes()
+
+    def fake_ffmpeg(command, **kwargs):
+        output = Path(command[-1])
+        with wave.open(str(output), "wb") as audio:
+            audio.setnchannels(1)
+            audio.setsampwidth(2)
+            audio.setframerate(16000)
+            audio.writeframes(b"\\x00\\x00" * 16000)
+        class Result:
+            returncode = 0
+            stderr = ""
+        return Result()
+
+    monkeypatch.setattr(service.shutil, "which", lambda _: "/usr/bin/ffmpeg")
+    monkeypatch.setattr(service.subprocess, "run", fake_ffmpeg)
+    child = service.fit_voice_segment_timing(
+        media_id,
+        parent["voice_revision_id"],
+        0,
+        VoiceSegmentTimingFitRequest(),
+    )
+
+    assert child["parent_voice_revision_id"] == parent["voice_revision_id"]
+    assert child["segments"][0]["duration_seconds"] == 1.0
+    assert child["segments"][0]["timing_adjustment"]["method"] == "ffmpeg_atempo"
+    assert child["segments"][0]["timing_adjustment"]["tempo_factor"] == 1.2
+    assert (Path(child["artifact_directory"]) / "segment_00001.wav").read_bytes() == untouched
+    assert (parent_dir / "segment_00001.wav").read_bytes() == untouched
+    assert service.get_voice_revision(media_id, parent["voice_revision_id"])["segments"][0]["duration_seconds"] == 1.2
+
+
+def test_timing_fit_rejects_excessive_correction(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
+    media_id, translation_id = make_translation(tmp_path)
+    # A valid voice revision is required before the correction can be assessed.
+    voice_root = tmp_path / "voices"
+    voice_root.mkdir()
+    (voice_root / "voice-a.onnx").write_bytes(b"model")
+    (voice_root / "voice-a.onnx.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("DUBX_PIPER_VOICES", str(voice_root))
+    monkeypatch.setattr(service, "_get_provider", lambda: FakeVoiceProvider())
+
+    import asyncio
+    parent = asyncio.run(
+        service.generate_translation_voices(
+            media_id, translation_id, VoiceGenerationRequest(default_voice_id="voice-a")
+        )
+    )
+    manifest_path = Path(parent["artifact_directory"]) / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["segments"][0]["duration_seconds"] = 2.0
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(service.VoiceGenerationError, match="exceeds the configured tempo limit"):
+        service.fit_voice_segment_timing(
+            media_id, parent["voice_revision_id"], 0, VoiceSegmentTimingFitRequest()
+        )
