@@ -11,6 +11,10 @@ from pathlib import Path
 from core.speech import TranscriptResult
 from core.translation import TranslationResult, TranslationSegment
 from engines.speech import service as transcript_service
+from engines.translation.adaptation import (
+    DialogueAdaptationProvider,
+    OllamaDialogueAdaptationProvider,
+)
 from engines.translation.provider import ArgosTranslationProvider, TranslationProvider
 
 
@@ -23,6 +27,11 @@ class TranslationError(Exception):
 @lru_cache(maxsize=1)
 def _get_provider() -> TranslationProvider:
     return ArgosTranslationProvider()
+
+
+@lru_cache(maxsize=1)
+def _get_adaptation_provider() -> DialogueAdaptationProvider:
+    return OllamaDialogueAdaptationProvider()
 
 
 def _translation_dir(media_id: str) -> Path:
@@ -203,6 +212,66 @@ def assess_dialogue_fit(
         "max_characters_per_second": max_characters_per_second,
         "segments": segments,
     }
+
+
+
+async def adapt_dialogue(
+    media_id: str,
+    translation_id: str,
+    max_characters_per_second: float,
+    context: str | None = None,
+) -> dict[str, object]:
+    """Adapt over-budget lines and save the accepted suggestions as a child revision."""
+    if not math.isfinite(max_characters_per_second) or max_characters_per_second <= 0:
+        raise TranslationError("Maximum characters per second must be positive.", 422)
+
+    translation = get_translation(media_id, translation_id)
+    provider = _get_adaptation_provider()
+    adapted_segments: list[TranslationSegment] = []
+
+    for index, item in enumerate(translation["segments"]):
+        duration = item["end"] - item["start"]
+        budget = max(1, math.floor(duration * max_characters_per_second))
+        current_text = item["translated_text"]
+        if len(current_text) <= budget:
+            adapted_segments.append(TranslationSegment.model_validate(item))
+            continue
+        try:
+            candidate = await asyncio.to_thread(
+                provider.adapt,
+                current_text,
+                target_language=translation["target_language"],
+                max_characters=budget,
+                context=context,
+            )
+        except RuntimeError as exc:
+            message = str(exc)
+            status = 503 if "Could not reach Ollama" in message else 422
+            raise TranslationError(message, status) from exc
+        except Exception as exc:
+            raise TranslationError(f"Dialogue adaptation failed for segment {index}: {exc}") from exc
+
+        if len(candidate) > budget:
+            raise TranslationError(
+                f"Adapted segment {index} is still over budget "
+                f"({len(candidate)} characters; maximum {budget}). No revision was saved.",
+                422,
+            )
+        adapted_segments.append(
+            TranslationSegment.model_validate({**item, "translated_text": candidate})
+        )
+
+    parent_id = translation_id
+    updated = TranslationResult.model_validate(
+        {key: value for key, value in translation.items()
+         if key not in {"translation_id", "parent_id", "created_at"}}
+    ).model_copy(
+        update={
+            "segments": adapted_segments,
+            "adaptation_provider": provider.name,
+        }
+    )
+    return _save_revision(_translation_dir(media_id), updated, parent_id=parent_id)
 
 
 def revise_translation(
