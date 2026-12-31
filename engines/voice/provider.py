@@ -45,6 +45,7 @@ class PiperVoiceProvider:
                 ".onnx.json configuration."
             )
         output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.unlink(missing_ok=True)
         try:
             result = subprocess.run(
                 [
