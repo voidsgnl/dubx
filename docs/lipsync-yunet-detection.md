@@ -18,11 +18,28 @@ python -m pip install "opencv-python-headless>=4.10"
 export DUBX_YUNET_MODEL=/opt/dubx-models/face_detection_yunet_2023mar.onnx
 ```
 
-The worker should construct `YuNetFaceDetector(Path(os.environ["DUBX_YUNET_MODEL"]))`,
-decode the requested source-video frame window, call `detect_frame_sequence`,
-then pass the returned detections and the actual frame dimensions to
-`track_faces`. Detection IDs are not speaker identities; the speaker-to-face
-mapping still requires explicit review.
+The worker should load the model path from its trusted environment
+configuration, construct `YuNetFaceDetector(model_path)`, decode the requested
+source-video frame window, and call `analyze_frame_sequence(frames, detector)`.
+This returns frame-aligned detections and the tracking result together.
+Detection IDs are not speaker identities; the speaker-to-face mapping still
+requires explicit review.
+
+A minimal setup looks like:
+
+```python
+import os
+from pathlib import Path
+
+from engines.lipsync.detection import YuNetFaceDetector, analyze_frame_sequence
+
+model_path = Path(os.environ["DUBX_YUNET_MODEL"])
+detector = YuNetFaceDetector(model_path)
+analysis = analyze_frame_sequence(decoded_segment_frames, detector)
+```
+
+The caller is responsible for decoding frames from the requested time window
+and retaining the frame-to-time mapping needed by the MuseTalk adapter.
 
 ## Model provenance and limitations
 
