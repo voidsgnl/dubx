@@ -1,0 +1,132 @@
+import json
+import uuid
+import wave
+from pathlib import Path
+
+import pytest
+
+from core.voice import SpeakerVoiceAssignment, VoiceGenerationRequest
+from engines.voice import service
+
+
+def make_translation(root: Path) -> tuple[str, str]:
+    media_id = str(uuid.uuid4())
+    project = root / media_id
+    (project / "source").mkdir(parents=True)
+    (project / "source" / "original.mp4").write_bytes(b"source")
+    directory = project / "artifacts" / "translations"
+    directory.mkdir(parents=True)
+    translation_id = str(uuid.uuid4())
+    payload = {
+        "media_id": media_id,
+        "source_transcript_id": str(uuid.uuid4()),
+        "source_language": "en",
+        "target_language": "fr",
+        "provider": "test",
+        "segments": [
+            {
+                "source_segment_index": 0,
+                "start": 0.0,
+                "end": 1.0,
+                "source_text": "Hello.",
+                "translated_text": "Bonjour.",
+                "speaker_id": "speaker_001",
+            },
+            {
+                "source_segment_index": 1,
+                "start": 1.0,
+                "end": 2.0,
+                "source_text": "Goodbye.",
+                "translated_text": "Au revoir.",
+                "speaker_id": "speaker_002",
+            },
+        ],
+        "translation_id": translation_id,
+        "parent_id": None,
+        "created_at": "2026-12-31T00:00:00+00:00",
+    }
+    (directory / f"{translation_id}.json").write_text(
+        json.dumps(payload), encoding="utf-8"
+    )
+    return media_id, translation_id
+
+
+class FakeVoiceProvider:
+    name = "fake-piper"
+
+    def synthesize(self, text, *, voice_model, output_path):
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        with wave.open(str(output_path), "wb") as audio:
+            audio.setnchannels(1)
+            audio.setsampwidth(2)
+            audio.setframerate(16000)
+            audio.writeframes(b"\x00\x00" * 1600)
+        return {
+            "duration_seconds": 0.1,
+            "sample_rate": 16000,
+            "channels": 1,
+            "sample_width_bytes": 2,
+            "size_bytes": output_path.stat().st_size,
+        }
+
+
+@pytest.mark.asyncio
+async def test_generates_one_audio_artifact_per_translation_segment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
+    voice_root = tmp_path / "voices"
+    voice_root.mkdir()
+    for voice in ("fr_FR-siwis-medium", "fr_FR-upmc-medium"):
+        (voice_root / f"{voice}.onnx").write_bytes(b"model")
+    monkeypatch.setenv("DUBX_PIPER_VOICES", str(voice_root))
+    monkeypatch.setattr(service, "_get_provider", lambda: FakeVoiceProvider())
+    media_id, translation_id = make_translation(tmp_path)
+
+    request = VoiceGenerationRequest(
+        assignments=[
+            SpeakerVoiceAssignment(speaker_id="speaker_001", voice_id="fr_FR-siwis-medium"),
+            SpeakerVoiceAssignment(speaker_id="speaker_002", voice_id="fr_FR-upmc-medium"),
+        ]
+    )
+    result = await service.generate_translation_voices(media_id, translation_id, request)
+
+    assert result["status"] == "voice_generated"
+    assert len(result["segments"]) == 2
+    assert result["segments"][0]["voice_id"] == "fr_FR-siwis-medium"
+    assert result["segments"][1]["voice_id"] == "fr_FR-upmc-medium"
+    for segment in result["segments"]:
+        audio = Path(result["artifact_directory"]) / segment["audio_file"]
+        assert audio.is_file()
+        assert audio.stat().st_size > 44
+    stored = service.get_voice_revision(media_id, result["voice_revision_id"])
+    assert stored["source_translation_id"] == translation_id
+    assert len(service.list_voice_revisions(media_id)) == 1
+
+
+@pytest.mark.asyncio
+async def test_requires_voice_for_every_speaker_or_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
+    media_id, translation_id = make_translation(tmp_path)
+    request = VoiceGenerationRequest(
+        assignments=[SpeakerVoiceAssignment(speaker_id="speaker_001", voice_id="voice-a")]
+    )
+    with pytest.raises(service.VoiceGenerationError, match="Unassigned speakers"):
+        await service.generate_translation_voices(media_id, translation_id, request)
+
+
+@pytest.mark.asyncio
+async def test_missing_voice_model_is_reported_without_creating_revision(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
+    monkeypatch.setenv("DUBX_PIPER_VOICES", str(tmp_path / "missing-voices"))
+    media_id, translation_id = make_translation(tmp_path)
+    request = VoiceGenerationRequest(
+        default_voice_id="missing-voice"
+    )
+    with pytest.raises(service.VoiceGenerationError, match="not found"):
+        await service.generate_translation_voices(media_id, translation_id, request)
+    assert not (tmp_path / media_id / "artifacts" / "voice").exists()
