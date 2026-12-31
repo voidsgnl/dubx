@@ -96,11 +96,11 @@ Turn extracted audio into editable, timestamped dialogue.
 - [x] Produce timestamped phrase-level segments.
 - [x] Enable voice-activity filtering to reduce non-speech segments.
 - [ ] Add speaker diarization and stable speaker identifiers.
-- [~] Store immutable transcript revisions; add segment-level confidence metadata.
-- [~] Expose transcript data through the API; speaker management is still pending.
-- [~] Add representative unit and API tests (authored; execution still required).
+- [~] Store immutable transcript revisions; add segment-level confidence metadata (implemented; verification pending).
+- [~] Expose transcript data through the API; listing, retrieval, and immutable edit revisions are implemented, while speaker management and verification remain pending.
+- [~] Add representative unit and API tests (authored; execution is blocked because project dependencies are unavailable in the environment and network access failed).
 
-**Current implementation:** `POST /api/v1/media/{media_id}/transcript` consumes the prepared `artifacts/audio/speech.wav`, returns timestamped segments, and writes a new JSON revision under `artifacts/transcripts/`. The local engine is installed with `uv sync --extra speech --group dev`. Its model is loaded lazily and defaults to CPU/int8 with the `small` model.
+**Current implementation:** `POST /api/v1/media/{media_id}/transcript` consumes the prepared `artifacts/audio/speech.wav`, returns timestamped segments, and writes a new JSON revision under `artifacts/transcripts/`. Transcript revisions can be listed, retrieved, and edited by creating a child revision; existing revisions are not modified. The local engine is installed with `uv sync --extra speech --group dev`. Its model is loaded lazily and defaults to CPU/int8 with the `small` model. Speaker diarization and end-to-end verification remain outstanding.
 
 **Completion criteria:** A user can inspect and correct a transcript with timestamps, confidence metadata, and stable speaker assignments. This phase is not complete until diarization and transcript review are implemented and verified.
 
@@ -263,7 +263,7 @@ A milestone is complete when:
 | Upload validation and storage | Implemented |
 | FFprobe media inspection | Implemented |
 | Audio extraction | Implemented |
-| Transcription | Initial local provider and API implemented; verification pending |
+| Transcription and transcript review | Local provider, revision listing/retrieval/edit API implemented; verification pending |
 | Speaker diarization | Not started |
 | Translation | Not started |
 | Voice generation | Not started |
