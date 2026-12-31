@@ -156,10 +156,12 @@ Align visible mouth movement with the generated dialogue.
 
 - [x] Define shared segment-level lip-sync input/result contracts and a provider protocol. The contract carries source timing, speaker identity, optional reviewed face-track selection, confidence, warnings, and an explicit synchronized/skipped outcome.
 - [x] Evaluate suitable implementations and document the initial backend decision (MuseTalk 1.5 selected as the first integration candidate; GPU deployment and dataset/third-party licensing checks remain prerequisites).
-- [ ] Associate detected faces with speakers where possible.\n- [~] Define a versioned isolated worker protocol and host-side subprocess adapter (implemented; tests authored but execution verification remains pending).
+- [x] Add a persisted per-project lip-sync setting, defaulting to off, with API read/update endpoints.\n- [~] Define a versioned isolated worker protocol and host-side subprocess adapter (implemented; tests authored but execution verification remains pending).
 - [ ] Generate synchronized video segments with a concrete provider.
 - [ ] Handle scenes with multiple visible speakers, off-screen dialogue, and uncertain face matches.
 - [ ] Provide a way to review synchronization before final rendering.
+
+**Project mode setting:** `GET /api/v1/media/{media_id}/settings/dubbing` reads the project's `lip_sync_enabled` flag; `PUT` updates it. The default is `false` (standard dubbing), and the value is atomically persisted under `settings/dubbing.json` inside that media project's directory. This is a project-level choice and does not yet execute either final render path; orchestration and rendering are still outstanding.
 
 **Current implementation:** `core/lipsync.py` defines validated segment inputs and explicit results. `engines/lipsync/provider.py` defines the provider boundary. `engines/lipsync/worker.py` implements a host-side `MuseTalkWorkerProvider` that invokes a separately provisioned worker using a versioned JSON-over-stdin protocol, validates input streams and segment bounds with FFprobe, applies a timeout, and validates synchronized output (exactly one video and one dubbed audio stream, with plausible duration). The worker command is trusted server-side configuration and is never accepted from a request. Contract documentation is in `docs/lipsync-worker-protocol.md`. Unit tests have been authored but not executed in this environment. The actual MuseTalk worker, CUDA inference, face detection/tracking, API endpoint, and end-to-end video generation are still outstanding; the current Intel HD 620 laptop cannot run the selected CUDA-based inference path.
 

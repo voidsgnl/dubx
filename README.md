@@ -22,6 +22,15 @@ AI-powered movie dubbing and localization studio. DUBX is being built as a modul
 - Compare generated speech duration with each source dialogue window and identify segments that are too short, too long, or within tolerance.
 - Define provider-independent lip-sync segment inputs and explicit synchronized/skipped outcomes so future backends can be integrated without coupling the pipeline to one model.
 
+## Dubbing modes
+
+Each imported media project has its own dubbing setting. **Standard dubbing** is the default and keeps the source video unchanged; **AI lip synchronization** is an optional mode that can be enabled per project. The setting is persisted at `settings/dubbing.json` inside that project's media directory.
+
+- `GET /api/v1/media/{media_id}/settings/dubbing` — read the project's mode; a new project returns `{"lip_sync_enabled":false}` without creating a settings file.
+- `PUT /api/v1/media/{media_id}/settings/dubbing` — set the mode with `{"lip_sync_enabled":true}` or `{"lip_sync_enabled":false}`.
+
+This API setting is now available to the future Studio toggle and pipeline orchestration. Enabling it does not claim that a lip-sync worker is installed; the actual MuseTalk inference and final rendering stages remain separate implementation work.
+
 ## Planned pipeline
 
 1. Separate dialogue from music and effects.

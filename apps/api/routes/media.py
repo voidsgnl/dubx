@@ -2,9 +2,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
 
+from core.dubbing import DubbingSettings
 from core.speech import TranscriptEdit
 from engines.media.audio import AudioExtractionError, extract_audio
 from engines.media.service import MediaImportError, import_media
+from engines.media.settings import (\n    DubbingSettingsError,\n    get_dubbing_settings,\n    save_dubbing_settings,\n)
 from engines.speaker.service import DiarizationError, diarize_transcript
 from engines.speech.service import (
     TranscriptionError,
@@ -25,6 +27,30 @@ async def import_source(file: Annotated[UploadFile, File()]) -> dict[str, object
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     finally:
         await file.close()
+
+
+@router.get(
+    "/{media_id}/settings/dubbing",
+    summary="Get project dubbing settings",
+)
+def get_project_dubbing_settings(media_id: str) -> dict[str, object]:
+    try:
+        return get_dubbing_settings(media_id)
+    except DubbingSettingsError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.put(
+    "/{media_id}/settings/dubbing",
+    summary="Update project dubbing settings",
+)
+def update_project_dubbing_settings(
+    media_id: str, settings: DubbingSettings
+) -> dict[str, object]:
+    try:
+        return save_dubbing_settings(media_id, settings)
+    except DubbingSettingsError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
 @router.post(
