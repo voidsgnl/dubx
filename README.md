@@ -98,7 +98,7 @@ The API listens on `http://127.0.0.1:8000` by default. Interactive API documenta
 - `POST /api/v1/media/{media_id}/voices/{revision_id}/segments/{segment_index}/regenerate` — regenerate one WAV, optionally with a different `voice_id` and/or `pronunciation_overrides`. This creates a child voice revision and copies the other segment audio unchanged; the original revision is retained.
 - `GET /api/v1/media/{media_id}/voices/{revision_id}/segments/{segment_index}/audio` — stream the generated WAV for preview.
 
-Lip synchronization currently has shared Python contracts only; there is no lip-sync API endpoint or runtime provider yet. The contract carries segment timing, optional speaker/face-track selection, and an explicit `synchronized` or `skipped` outcome. A concrete backend will be selected after evaluating model quality, licensing, hardware requirements, and multi-face behavior.
+Lip synchronization currently has shared Python contracts only; there is no lip-sync API endpoint or runtime provider yet. The contract carries segment timing, optional speaker/face-track selection, and an explicit `synchronized` or `skipped` outcome. The first backend evaluation selects MuseTalk 1.5 as the integration candidate; see `docs/lipsync-backend-evaluation.md`. Its inference path uses CUDA/PyTorch and is not suitable for the current Intel HD 620 laptop, so the first implementation should run in an optional GPU worker rather than burdening the core API or CPU baseline. Model-weight and third-party dependency terms must be reviewed before distribution or commercial deployment.
 
 Imported media is stored under `data/projects/` by default. Set `DUBX_MEDIA_ROOT` to use another local directory.
 

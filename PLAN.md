@@ -155,13 +155,13 @@ Improve the expressive quality and fit of generated dialogue.
 Align visible mouth movement with the generated dialogue.
 
 - [x] Define shared segment-level lip-sync input/result contracts and a provider protocol. The contract carries source timing, speaker identity, optional reviewed face-track selection, confidence, warnings, and an explicit synchronized/skipped outcome.
-- [ ] Evaluate suitable local and external implementations, including model licensing, hardware needs, multi-face handling, and face-match confidence.
+- [x] Evaluate suitable implementations and document the initial backend decision (MuseTalk 1.5 selected as the first integration candidate; GPU deployment and dataset/third-party licensing checks remain prerequisites).
 - [ ] Associate detected faces with speakers where possible.
 - [ ] Generate synchronized video segments with a concrete provider.
 - [ ] Handle scenes with multiple visible speakers, off-screen dialogue, and uncertain face matches.
 - [ ] Provide a way to review synchronization before final rendering.
 
-**Current implementation:** `core/lipsync.py` defines validated segment inputs and explicit results. `engines/lipsync/provider.py` defines the provider boundary for synchronizing one generated dialogue WAV against a time window in the source video. A provider must return a skipped result with warnings when a segment cannot be processed reliably. No face detector, lip-sync model, API endpoint, or video artifact generation is implemented yet.
+**Current implementation:** `core/lipsync.py` defines validated segment inputs and explicit results. `engines/lipsync/provider.py` defines the provider boundary for synchronizing one generated dialogue WAV against a time window in the source video. A provider must return a skipped result with warnings when a segment cannot be processed reliably. The backend evaluation in `docs/lipsync-backend-evaluation.md` selects MuseTalk 1.5 as the first integration candidate, but the current Intel HD 620 laptop cannot run its CUDA-based inference path. No face detector, lip-sync model, API endpoint, or video artifact generation is implemented yet.
 
 **Completion criteria:** Supported scenes can be synchronized and previewed, with unsupported scenes handled gracefully.
 
@@ -226,7 +226,7 @@ Improve scale, language coverage, extensibility, and reliability.
 
 **Continue Phase 8: Lip synchronization.**
 
-The first Phase 8 slice establishes provider-independent segment contracts and a provider protocol. Next, evaluate concrete local and external backends against model quality, licensing, hardware requirements, face tracking, and multi-speaker scenes. Then implement one real adapter and its runtime tests. Separately, run the outstanding speech, diarization, translation, and Piper tests on a configured machine before treating those paths as runtime-verified.
+The shared segment contracts and provider protocol are in place, and the initial backend evaluation is documented. MuseTalk 1.5 is the first integration candidate, but its CUDA/PyTorch stack needs a separate supported GPU environment or remote worker; it is not suitable for the current Intel HD 620 laptop. Next, define the worker invocation/configuration boundary and implement the adapter against a pinned MuseTalk checkout, then validate face selection, output duration, audio preservation, and multi-face scenes with real media. Separately, run the outstanding speech, diarization, translation, and Piper tests on a configured machine before treating those paths as runtime-verified.
 
 ## 5. Architecture direction
 
@@ -274,7 +274,7 @@ A milestone is complete when:
 | Translation | Local Argos provider, aligned segment translation, immutable revisions, edit API, and configurable fit review implemented; runtime verification, language-pair evaluation, and concise alternatives pending |
 | Voice generation | Local Piper provider, voice catalog, per-speaker assignments, pronunciation overrides, per-segment WAV artifacts, audio preview, immutable manifests, single-segment regeneration, delivery metadata, and timing assessment implemented; runtime verification pending |
 | Emotion, delivery, and timing | Piper speaking-rate control, duration assessment, and conservative FFmpeg single-segment timing fit implemented; expressive emotion synthesis and interactive timeline editing remain outstanding |
-| Lip synchronization | Shared segment contracts and provider protocol defined; no concrete backend or runtime synchronization yet |
+| Lip synchronization | Shared contracts and provider protocol defined; MuseTalk 1.5 selected as first integration candidate; GPU deployment and actual adapter remain outstanding |
 | Audio mixing | Not started |
 | Final rendering | Not started |
 | Studio UI | Not started |
