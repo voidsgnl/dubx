@@ -16,6 +16,7 @@ def test_voice_generation_api_creates_per_segment_artifacts(
     voice_root = tmp_path / "voices"
     voice_root.mkdir()
     (voice_root / "voice-a.onnx").write_bytes(b"model")
+    (voice_root / "voice-a.onnx.json").write_text("{}", encoding="utf-8")
     monkeypatch.setenv("DUBX_PIPER_VOICES", str(voice_root))
 
     media_id = str(uuid.uuid4())
