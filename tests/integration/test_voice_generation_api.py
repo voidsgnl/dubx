@@ -65,6 +65,8 @@ def test_voice_generation_api_creates_per_segment_artifacts(tmp_path: Path, monk
                 "channels": 1,
                 "sample_width_bytes": 2,
                 "size_bytes": output_path.stat().st_size,
+                "speaking_rate": speaking_rate,
+                "length_scale": round(1.0 / speaking_rate, 4),
             }
 
     monkeypatch.setattr(service, "_get_provider", lambda: FakeProvider())

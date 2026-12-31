@@ -194,7 +194,7 @@ async def test_pronunciation_overrides_are_applied_and_recorded(
     class RecordingProvider(FakeVoiceProvider):
         def __init__(self):
             self.spoken_text = []
-        self.speaking_rates = []
+            self.speaking_rates = []
 
         def synthesize(self, text, *, voice_model, output_path, speaking_rate=1.0):
             self.spoken_text.append(text)
@@ -211,10 +211,12 @@ async def test_pronunciation_overrides_are_applied_and_recorded(
         VoiceGenerationRequest(
             default_voice_id="voice-a",
             pronunciation_overrides={"Bonjour": "bon-ZHOOR"},
+            segment_delivery_overrides={0: service.DeliveryInstruction(speaking_rate=1.15)},
         ),
     )
 
     assert provider.spoken_text == ["bon-ZHOOR.", "Au revoir."]
+    assert provider.speaking_rates == [1.15, 1.0]
     assert result["pronunciation_overrides"] == {"Bonjour": "bon-ZHOOR"}
     assert result["segments"][0]["translated_text"] == "Bonjour."
     assert result["segments"][0]["synthesis_text"] == "bon-ZHOOR."
