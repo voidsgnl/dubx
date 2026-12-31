@@ -27,6 +27,14 @@ def _get_provider() -> VoiceProvider:
     return PiperVoiceProvider()
 
 
+def _provider_error_status(message: str) -> int:
+    if "not installed" in message or "not on PATH" in message:
+        return 503
+    if "timed out" in message:
+        return 504
+    return 422
+
+
 def _voice_root() -> Path:
     return Path(os.getenv("DUBX_PIPER_VOICES", "models/voices/piper")).expanduser().resolve()
 
@@ -148,7 +156,7 @@ async def generate_translation_voices(
                 )
             except RuntimeError as exc:
                 message = str(exc)
-                status = 503 if "not installed" in message or "not on PATH" in message else 422
+                status = _provider_error_status(message)
                 raise VoiceGenerationError(
                     f"Voice generation failed for segment {index}: {message}", status
                 ) from exc
@@ -324,7 +332,7 @@ async def regenerate_voice_segment(
     except RuntimeError as exc:
         shutil.rmtree(temporary, ignore_errors=True)
         message = str(exc)
-        status = 503 if "not installed" in message or "not on PATH" in message else 422
+        status = _provider_error_status(message)
         raise VoiceGenerationError(
             f"Voice regeneration failed for segment {segment_index}: {message}", status
         ) from exc
