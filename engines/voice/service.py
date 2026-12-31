@@ -43,7 +43,8 @@ def _voice_model(voice_id: str) -> Path:
         raise VoiceGenerationError("Invalid Piper voice configuration path.", 400)
     if not model.is_file() or not config.is_file():
         raise VoiceGenerationError(
-            f"Voice '{voice_id}' requires a local .onnx model and matching .onnx.json configuration.",
+            f"Voice '{voice_id}' requires a local .onnx model and matching "
+            ".onnx.json configuration.",
             404,
         )
     return model
@@ -55,7 +56,9 @@ def _apply_pronunciation(text: str, overrides: dict[str, str]) -> str:
         return text
     pronunciations = {source.casefold(): value for source, value in overrides.items()}
     alternatives = sorted(overrides, key=len, reverse=True)
-    pattern = re.compile("|".join(re.escape(item) for item in alternatives), re.IGNORECASE)
+    pattern = re.compile(
+        "|".join(re.escape(item) for item in alternatives), re.IGNORECASE
+    )
     return pattern.sub(lambda match: pronunciations[match.group(0).casefold()], text)
 
 
@@ -207,8 +210,14 @@ def list_available_voices() -> list[dict[str, str]]:
         return []
     voices = []
     for model in sorted(root.glob("*.onnx")):
-        config = Path(f"{model}.json")
-        if model.is_file() and config.is_file():
+        resolved_model = model.resolve()
+        config = Path(f"{model}.json").resolve()
+        if (
+            resolved_model.is_relative_to(root)
+            and config.is_relative_to(root)
+            and resolved_model.is_file()
+            and config.is_file()
+        ):
             voices.append({"voice_id": model.stem})
     return voices
 
@@ -222,7 +231,10 @@ def get_voice_revision(media_id: str, revision_id: str) -> dict[str, object]:
         raise VoiceGenerationError("Invalid voice revision identifier.", 400)
     directory = _voice_dir(media_id)
     manifest_path = directory / canonical / "manifest.json"
-    if not manifest_path.is_file() or not manifest_path.resolve().is_relative_to(directory.resolve()):
+    if (
+        not manifest_path.is_file()
+        or not manifest_path.resolve().is_relative_to(directory.resolve())
+    ):
         raise VoiceGenerationError("Voice revision not found.", 404)
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
