@@ -2,12 +2,13 @@
 
 from fastapi import APIRouter, HTTPException, status
 
-from core.voice import VoiceGenerationRequest
+from core.voice import VoiceGenerationRequest, VoiceSegmentRegenerationRequest
 from engines.voice.service import (
     VoiceGenerationError,
     generate_translation_voices,
     get_voice_revision,
     list_voice_revisions,
+    regenerate_voice_segment,
 )
 
 router = APIRouter(prefix="/media", tags=["voice"])
@@ -26,6 +27,24 @@ async def generate_media_voices(
     except VoiceGenerationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
+
+@router.post(
+    "/{media_id}/voices/{revision_id}/segments/{segment_index}/regenerate",
+    status_code=status.HTTP_201_CREATED,
+    summary="Regenerate one voice segment as a new immutable revision",
+)
+async def regenerate_media_voice_segment(
+    media_id: str,
+    revision_id: str,
+    segment_index: int,
+    request: VoiceSegmentRegenerationRequest,
+) -> dict[str, object]:
+    try:
+        return await regenerate_voice_segment(
+            media_id, revision_id, segment_index, request
+        )
+    except VoiceGenerationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 @router.get("/{media_id}/voices", summary="List generated voice revisions")
 def list_media_voices(media_id: str) -> list[dict[str, object]]:
