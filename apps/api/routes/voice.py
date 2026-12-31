@@ -8,6 +8,7 @@ from engines.voice.service import (
     VoiceGenerationError,
     generate_translation_voices,
     get_voice_revision,
+    analyze_voice_timing,
     get_voice_segment_audio,
     list_available_voices,
     list_voice_revisions,
@@ -57,6 +58,19 @@ async def regenerate_media_voice_segment(
 def list_media_voices(media_id: str) -> list[dict[str, object]]:
     try:
         return list_voice_revisions(media_id)
+    except VoiceGenerationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.get(
+    "/{media_id}/voices/{revision_id}/timing",
+    summary="Compare generated dialogue duration with source timing",
+)
+def get_media_voice_timing(
+    media_id: str, revision_id: str, tolerance_ratio: float = 0.10
+) -> dict[str, object]:
+    try:
+        return analyze_voice_timing(media_id, revision_id, tolerance_ratio)
     except VoiceGenerationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
