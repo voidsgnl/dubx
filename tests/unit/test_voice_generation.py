@@ -178,3 +178,40 @@ async def test_regenerating_one_segment_creates_child_and_preserves_other_audio(
     assert service.get_voice_revision(media_id, original["voice_revision_id"])[
         "segments"
     ][0]["voice_id"] == "voice-a"
+
+
+@pytest.mark.asyncio
+async def test_pronunciation_overrides_are_applied_and_recorded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
+    voice_root = tmp_path / "voices"
+    voice_root.mkdir()
+    (voice_root / "voice-a.onnx").write_bytes(b"model")
+    (voice_root / "voice-a.onnx.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("DUBX_PIPER_VOICES", str(voice_root))
+    media_id, translation_id = make_translation(tmp_path)
+
+    class RecordingProvider(FakeVoiceProvider):
+        def __init__(self):
+            self.spoken_text = []
+
+        def synthesize(self, text, *, voice_model, output_path):
+            self.spoken_text.append(text)
+            return super().synthesize(text, voice_model=voice_model, output_path=output_path)
+
+    provider = RecordingProvider()
+    monkeypatch.setattr(service, "_get_provider", lambda: provider)
+    result = await service.generate_translation_voices(
+        media_id,
+        translation_id,
+        VoiceGenerationRequest(
+            default_voice_id="voice-a",
+            pronunciation_overrides={"Bonjour": "bon-ZHOOR"},
+        ),
+    )
+
+    assert provider.spoken_text == ["bon-ZHOOR", "Au revoir."]
+    assert result["pronunciation_overrides"] == {"Bonjour": "bon-ZHOOR"}
+    assert result["segments"][0]["translated_text"] == "Bonjour."
+    assert result["segments"][0]["synthesis_text"] == "bon-ZHOOR."
