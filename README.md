@@ -2,7 +2,7 @@
 
 AI-powered movie dubbing and localization studio. DUBX is being built as a modular media-processing pipeline for transcription, translation, voice generation, lip synchronization, and final audio/video rendering.
 
-> **Status:** early development. Source-video ingestion, FFmpeg audio preparation, and local speech transcription are implemented. A local speaker-diarization path has been added and is awaiting runtime verification. Translation, voice generation, and final dubbing are still in development.
+> **Status:** early development. Source-video ingestion, FFmpeg audio preparation, and local speech transcription are implemented. A local speaker-diarization path has been added and is awaiting runtime verification. A local Argos translation adapter and immutable translation review API are now implemented; runtime verification and dialogue adaptation remain in progress.
 
 ## Current capability
 
@@ -14,6 +14,8 @@ AI-powered movie dubbing and localization studio. DUBX is being built as a modul
 - Transcribe prepared audio locally with Faster-Whisper, returning timestamped segments and detected language.
 - Save each transcription as a separate JSON artifact so a later run does not overwrite an earlier transcript.
 - Run local speaker diarization and assign per-revision speaker IDs using temporal overlap (runtime verification pending).
+- Translate transcript segments locally through Argos Translate while preserving source timestamps and speaker assignments.
+- Save translation results as immutable revisions and edit translated text without changing source alignment.
 
 ## Planned pipeline
 
@@ -37,16 +39,18 @@ bash scripts/bootstrap.sh
 Install the optional local speech-recognition engine:
 
 ```bash
-uv sync --extra speech --extra diarization --group dev
+uv sync --extra speech --extra diarization --extra translation --group dev
 ```
 
-The first transcription run downloads the configured Faster-Whisper model. Defaults are `small`, CPU, and `int8`. Speaker diarization uses pyannote.audio and downloads its model on first use. Configure these with:
+The first transcription run downloads the configured Faster-Whisper model. Defaults are `small`, CPU, and `int8`. Speaker diarization uses pyannote.audio and downloads its model on first use. Translation uses Argos Translate and requires the relevant language packages to be installed locally. Configure these with:
 
 - `DUBX_WHISPER_MODEL` — model size/name (default: `small`).
 - `DUBX_WHISPER_DEVICE` — `cpu` or a supported accelerator (default: `cpu`).
 - `DUBX_WHISPER_COMPUTE_TYPE` — compute precision (default: `int8`).
 - `DUBX_DIARIZATION_MODEL` — Hugging Face pyannote model (default: `pyannote/speaker-diarization-community-1`).
 - `HF_TOKEN` — Hugging Face access token; accept the model's access conditions before use.
+
+Install Argos language packages for each source/target language pair you intend to use. The provider expects ISO language codes such as `en`, `fr`, and `es`; it does not download language packages automatically.
 
 Start the API:
 
@@ -66,6 +70,9 @@ The API listens on `http://127.0.0.1:8000` by default. Interactive API documenta
 - `GET /api/v1/media/{media_id}/transcripts/{transcript_id}` — retrieve one transcript revision.
 - `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/revisions` — submit a full replacement segment list and save it as a new immutable revision. Segments must be ordered by start time and fit within the source audio duration (with a small rounding tolerance). Confidence is retained only for segments whose timing and text are unchanged.
 - `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/diarize` — run speaker diarization and save speaker assignments as a new immutable transcript revision. Requires the `diarization` extra and an accepted pyannote model with `HF_TOKEN` configured. Speaker IDs are assigned in first-appearance order within that diarization run.
+- `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/translations` — translate a transcript using JSON `{"target_language":"fr"}`. Requires the `translation` extra and an installed Argos language route. Timestamps, source text, segment order, and speaker IDs are retained.
+- `GET /api/v1/media/{media_id}/translations` and `GET /api/v1/media/{media_id}/translations/{translation_id}` — list and retrieve immutable translation revisions.
+- `POST /api/v1/media/{media_id}/translations/{translation_id}/revisions` — submit a full replacement `segments` list to edit translated dialogue. Source text, timestamps, speaker assignments, and segment alignment are server-validated and cannot be changed.
 
 Imported media is stored under `data/projects/` by default. Set `DUBX_MEDIA_ROOT` to use another local directory.
 

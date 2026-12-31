@@ -1,0 +1,189 @@
+"""Translation execution and immutable translation revision storage."""
+
+import asyncio
+import json
+import uuid
+from datetime import UTC, datetime
+from functools import lru_cache
+from pathlib import Path
+
+from core.speech import TranscriptResult
+from core.translation import TranslationResult, TranslationSegment
+from engines.speech import service as transcript_service
+from engines.translation.provider import ArgosTranslationProvider, TranslationProvider
+
+
+class TranslationError(Exception):
+    def __init__(self, message: str, status_code: int = 422) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
+
+@lru_cache(maxsize=1)
+def _get_provider() -> TranslationProvider:
+    return ArgosTranslationProvider()
+
+
+def _translation_dir(media_id: str) -> Path:
+    try:
+        project_dir = transcript_service._project_dir(media_id)
+    except transcript_service.TranscriptionError as exc:
+        raise TranslationError(str(exc), exc.status_code) from exc
+    directory = project_dir / "artifacts" / "translations"
+    if not directory.resolve().is_relative_to(project_dir.resolve()):
+        raise TranslationError("Invalid translation path.", 400)
+    return directory
+
+
+def _save_revision(
+    directory: Path, result: TranslationResult, *, parent_id: str | None
+) -> dict[str, object]:
+    directory.mkdir(parents=True, exist_ok=True)
+    revision_id = str(uuid.uuid4())
+    destination = directory / f"{revision_id}.json"
+    temporary = directory / f".{revision_id}.partial"
+    payload = result.model_dump(mode="json")
+    payload.update(
+        translation_id=revision_id,
+        parent_id=parent_id,
+        created_at=datetime.now(UTC).isoformat(),
+    )
+    try:
+        temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary.replace(destination)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return payload
+
+
+def _find_revision(directory: Path, translation_id: str) -> Path:
+    try:
+        canonical = str(uuid.UUID(translation_id))
+    except ValueError as exc:
+        raise TranslationError("Invalid translation identifier.", 400) from exc
+    if canonical != translation_id:
+        raise TranslationError("Invalid translation identifier.", 400)
+    path = directory / f"{canonical}.json"
+    if not path.is_file() or not path.resolve().is_relative_to(directory.resolve()):
+        raise TranslationError("Translation not found.", 404)
+    return path
+
+
+def _read_revision(path: Path) -> tuple[TranslationResult, dict[str, object]]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        revision = {
+            "translation_id": data.pop("translation_id"),
+            "parent_id": data.pop("parent_id", None),
+            "created_at": data.pop("created_at", None),
+        }
+        return TranslationResult.model_validate(data), revision
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise TranslationError("A stored translation is unreadable.", 500) from exc
+
+
+async def translate_transcript(
+    media_id: str, transcript_id: str, target_language: str
+) -> dict[str, object]:
+    if not target_language.strip():
+        raise TranslationError("Target language is required.", 422)
+    try:
+        stored = transcript_service.get_transcript(media_id, transcript_id)
+    except transcript_service.TranscriptionError as exc:
+        raise TranslationError(str(exc), exc.status_code) from exc
+
+    transcript = TranscriptResult.model_validate(
+        {key: value for key, value in stored.items()
+         if key not in {"transcript_id", "parent_id", "created_at"}}
+    )
+    source_language = transcript.language
+    if not source_language:
+        raise TranslationError(
+            "The source transcript has no language. Re-transcribe it with an explicit language.",
+            422,
+        )
+    if source_language.casefold() == target_language.casefold():
+        raise TranslationError("Source and target languages must be different.", 422)
+
+    provider = _get_provider()
+
+    async def translate_one(index: int, segment) -> TranslationSegment:
+        try:
+            translated = await asyncio.to_thread(
+                provider.translate,
+                segment.text,
+                source_language=source_language,
+                target_language=target_language,
+            )
+        except RuntimeError as exc:
+            raise TranslationError(str(exc), 503 if "not installed" in str(exc) else 422) from exc
+        except Exception as exc:
+            raise TranslationError(f"Translation failed for segment {index}: {exc}") from exc
+        return TranslationSegment(
+            source_segment_index=index,
+            start=segment.start,
+            end=segment.end,
+            source_text=segment.text,
+            translated_text=translated,
+            speaker_id=segment.speaker_id,
+        )
+
+    segments = await asyncio.gather(
+        *(translate_one(index, segment) for index, segment in enumerate(transcript.segments))
+    )
+    result = TranslationResult(
+        media_id=media_id,
+        source_transcript_id=transcript_id,
+        source_language=source_language,
+        target_language=target_language,
+        provider=provider.name,
+        segments=segments,
+    )
+    return _save_revision(_translation_dir(media_id), result, parent_id=None)
+
+
+def list_translations(media_id: str) -> list[dict[str, object]]:
+    directory = _translation_dir(media_id)
+    if not directory.exists():
+        return []
+    summaries = []
+    for path in directory.glob("*.json"):
+        result, revision = _read_revision(_find_revision(directory, path.stem))
+        summaries.append({
+            **revision,
+            "source_transcript_id": result.source_transcript_id,
+            "source_language": result.source_language,
+            "target_language": result.target_language,
+            "segment_count": len(result.segments),
+        })
+    return sorted(summaries, key=lambda item: (item["created_at"] or "", item["translation_id"]))
+
+
+def get_translation(media_id: str, translation_id: str) -> dict[str, object]:
+    directory = _translation_dir(media_id)
+    result, revision = _read_revision(_find_revision(directory, translation_id))
+    return {**result.model_dump(mode="json"), **revision}
+
+
+def revise_translation(
+    media_id: str, translation_id: str, segments: list[TranslationSegment]
+) -> dict[str, object]:
+    directory = _translation_dir(media_id)
+    parent_path = _find_revision(directory, translation_id)
+    parent, _ = _read_revision(parent_path)
+    if len(segments) != len(parent.segments):
+        raise TranslationError("Edited translations must preserve the source segment count.", 422)
+    for index, (edited, original) in enumerate(zip(segments, parent.segments, strict=True)):
+        if (
+            edited.source_segment_index != original.source_segment_index
+            or edited.start != original.start
+            or edited.end != original.end
+            or edited.source_text != original.source_text
+            or edited.speaker_id != original.speaker_id
+        ):
+            raise TranslationError(
+                f"Source alignment and speaker metadata cannot be changed (segment {index}).",
+                422,
+            )
+    updated = parent.model_copy(update={"segments": segments})
+    return _save_revision(directory, updated, parent_id=translation_id)
