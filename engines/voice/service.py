@@ -1,0 +1,208 @@
+"""Voice generation service and immutable per-segment audio artifacts."""
+
+import asyncio
+import json
+import os
+import re
+import shutil
+import uuid
+from datetime import UTC, datetime
+from functools import lru_cache
+from pathlib import Path
+
+from core.voice import VoiceGenerationRequest
+from engines.media.audio import AudioExtractionError, _find_source
+from engines.translation.service import TranslationError, get_translation
+from engines.voice.provider import PiperVoiceProvider, VoiceProvider
+
+
+class VoiceGenerationError(Exception):
+    def __init__(self, message: str, status_code: int = 422) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
+
+@lru_cache(maxsize=1)
+def _get_provider() -> VoiceProvider:
+    return PiperVoiceProvider()
+
+
+def _voice_root() -> Path:
+    return Path(os.getenv("DUBX_PIPER_VOICES", "models/voices/piper")).expanduser().resolve()
+
+
+def _voice_model(voice_id: str) -> Path:
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", voice_id):
+        raise VoiceGenerationError("Invalid voice identifier.", 400)
+    root = _voice_root()
+    model = (root / f"{voice_id}.onnx").resolve()
+    if not model.is_relative_to(root):
+        raise VoiceGenerationError("Invalid voice model path.", 400)
+    if not model.is_file():
+        raise VoiceGenerationError(
+            f"Voice model '{voice_id}' was not found in the configured Piper voice directory.",
+            404,
+        )
+    return model
+
+
+def _voice_dir(media_id: str) -> Path:
+    try:
+        project_dir, _ = _find_source(media_id)
+    except AudioExtractionError as exc:
+        raise VoiceGenerationError(str(exc), exc.status_code) from exc
+    directory = project_dir / "artifacts" / "voice"
+    if not directory.resolve().is_relative_to(project_dir.resolve()):
+        raise VoiceGenerationError("Invalid voice artifact path.", 400)
+    return directory
+
+
+async def generate_translation_voices(
+    media_id: str, translation_id: str, request: VoiceGenerationRequest
+) -> dict[str, object]:
+    try:
+        translation = get_translation(media_id, translation_id)
+    except TranslationError as exc:
+        raise VoiceGenerationError(str(exc), exc.status_code) from exc
+
+    assignments = {item.speaker_id: item.voice_id for item in request.assignments}
+    if len(assignments) != len(request.assignments):
+        raise VoiceGenerationError("Each speaker can have only one voice assignment.", 422)
+
+    required_speakers = {
+        segment["speaker_id"]
+        for segment in translation["segments"]
+        if segment["speaker_id"] is not None
+    }
+    missing = sorted(required_speakers - assignments.keys())
+    if missing and request.default_voice_id is None:
+        raise VoiceGenerationError(
+            "Assign a voice to every speaker or provide a default_voice_id. "
+            f"Unassigned speakers: {', '.join(missing)}",
+            422,
+        )
+
+    voice_ids = set(assignments.values())
+    if request.default_voice_id:
+        voice_ids.add(request.default_voice_id)
+    models = {voice_id: _voice_model(voice_id) for voice_id in voice_ids}
+
+    segment_voices: list[str] = []
+    for index, segment in enumerate(translation["segments"]):
+        speaker_id = segment["speaker_id"]
+        voice_id = assignments.get(speaker_id, request.default_voice_id)
+        if voice_id is None:
+            raise VoiceGenerationError(
+                f"Segment {index} has no speaker assignment. Set a speaker or default voice.",
+                422,
+            )
+        segment_voices.append(voice_id)
+
+    directory = _voice_dir(media_id)
+    directory.mkdir(parents=True, exist_ok=True)
+    revision_id = str(uuid.uuid4())
+    temporary = directory / f".{revision_id}.partial"
+    destination = directory / revision_id
+    temporary.mkdir()
+    provider = _get_provider()
+    output_segments = []
+
+    try:
+        for index, (segment, voice_id) in enumerate(
+            zip(translation["segments"], segment_voices, strict=True)
+        ):
+            filename = f"segment_{index:05d}.wav"
+            output_path = temporary / filename
+            try:
+                audio_metadata = await asyncio.to_thread(
+                    provider.synthesize,
+                    segment["translated_text"],
+                    voice_model=models[voice_id],
+                    output_path=output_path,
+                )
+            except RuntimeError as exc:
+                message = str(exc)
+                status = 503 if "not installed" in message or "not on PATH" in message else 422
+                raise VoiceGenerationError(
+                    f"Voice generation failed for segment {index}: {message}", status
+                ) from exc
+            except Exception as exc:
+                raise VoiceGenerationError(
+                    f"Voice generation failed for segment {index}: {exc}", 422
+                ) from exc
+
+            output_segments.append(
+                {
+                    "source_segment_index": segment["source_segment_index"],
+                    "start": segment["start"],
+                    "end": segment["end"],
+                    "source_text": segment["source_text"],
+                    "translated_text": segment["translated_text"],
+                    "speaker_id": segment["speaker_id"],
+                    "voice_id": voice_id,
+                    "audio_file": filename,
+                    **audio_metadata,
+                }
+            )
+
+        manifest = {
+            "voice_revision_id": revision_id,
+            "media_id": media_id,
+            "source_translation_id": translation_id,
+            "provider": provider.name,
+            "target_language": translation["target_language"],
+            "voice_assignments": assignments,
+            "default_voice_id": request.default_voice_id,
+            "segments": output_segments,
+            "created_at": datetime.now(UTC).isoformat(),
+        }
+        (temporary / "manifest.json").write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        temporary.replace(destination)
+    except Exception:
+        shutil.rmtree(temporary, ignore_errors=True)
+        raise
+
+    return {
+        **manifest,
+        "artifact_directory": str(destination),
+        "status": "voice_generated",
+    }
+
+
+def get_voice_revision(media_id: str, revision_id: str) -> dict[str, object]:
+    try:
+        canonical = str(uuid.UUID(revision_id))
+    except ValueError as exc:
+        raise VoiceGenerationError("Invalid voice revision identifier.", 400) from exc
+    if canonical != revision_id:
+        raise VoiceGenerationError("Invalid voice revision identifier.", 400)
+    directory = _voice_dir(media_id)
+    manifest_path = directory / canonical / "manifest.json"
+    if not manifest_path.is_file() or not manifest_path.resolve().is_relative_to(directory.resolve()):
+        raise VoiceGenerationError("Voice revision not found.", 404)
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise VoiceGenerationError("Stored voice revision is unreadable.", 500) from exc
+    return {**manifest, "artifact_directory": str(manifest_path.parent)}
+
+
+def list_voice_revisions(media_id: str) -> list[dict[str, object]]:
+    directory = _voice_dir(media_id)
+    if not directory.exists():
+        return []
+    revisions = []
+    for manifest in directory.glob("*/manifest.json"):
+        item = get_voice_revision(media_id, manifest.parent.name)
+        revisions.append(
+            {
+                "voice_revision_id": item["voice_revision_id"],
+                "source_translation_id": item["source_translation_id"],
+                "target_language": item["target_language"],
+                "segment_count": len(item["segments"]),
+                "created_at": item["created_at"],
+            }
+        )
+    return sorted(revisions, key=lambda item: item["created_at"])
