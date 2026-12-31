@@ -45,6 +45,9 @@ class LipSyncSegmentResult(BaseModel):
             raise ValueError("Lip-sync result end must be after its start.")
         if self.status == "synchronized" and self.output_path is None:
             raise ValueError("A synchronized segment must include an output path.")
-        if self.status == "skipped" and self.output_path is not None:
-            raise ValueError("A skipped segment cannot claim an output path.")
+        if self.status == "skipped":
+            if self.output_path is not None:
+                raise ValueError("A skipped segment cannot claim an output path.")
+            if not self.warnings:
+                raise ValueError("A skipped segment must include at least one warning.")
         return self

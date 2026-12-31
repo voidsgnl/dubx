@@ -38,7 +38,7 @@ def test_synchronized_result_requires_output_path() -> None:
         )
 
 
-def test_skipped_result_has_no_output_and_can_explain_why() -> None:
+def test_skipped_result_has_no_output_and_must_explain_why() -> None:
     result = LipSyncSegmentResult(
         source_segment_index=2,
         start=4,
@@ -51,6 +51,15 @@ def test_skipped_result_has_no_output_and_can_explain_why() -> None:
     assert result.status == "skipped"
     assert result.output_path is None
     assert result.warnings
+
+    with pytest.raises(ValidationError, match="at least one warning"):
+        LipSyncSegmentResult(
+            source_segment_index=2,
+            start=4,
+            end=5,
+            provider="test",
+            status="skipped",
+        )
 
 
 def test_result_rejects_invalid_confidence_and_skipped_output() -> None:
@@ -73,4 +82,5 @@ def test_result_rejects_invalid_confidence_and_skipped_output() -> None:
             provider="test",
             status="skipped",
             output_path="segment.mp4",
+            warnings=["Face match uncertain."],
         )
