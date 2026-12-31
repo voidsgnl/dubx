@@ -21,6 +21,7 @@ AI-powered movie dubbing and localization studio. DUBX is being built as a modul
 - Apply per-segment speaking-rate controls through Piper's native length-scale setting (0.75x–1.25x); emotion and delivery labels are retained as metadata because Piper does not provide expressive emotion controls through this adapter.
 - Compare generated speech duration with each source dialogue window and identify segments that are too short, too long, or within tolerance.
 - Define provider-independent lip-sync segment inputs and explicit synchronized/skipped outcomes so future backends can be integrated without coupling the pipeline to one model.
+- Mix generated dialogue segments at their source timestamps over the original soundtrack or a dialogue-separated background stem, with gain controls, sidechain ducking, loudness normalization, and immutable mix revisions.
 
 ## Dubbing modes
 
@@ -84,6 +85,25 @@ uv run uvicorn apps.api.main:app --reload
 
 The API listens on `http://127.0.0.1:8000` by default. Interactive API documentation is available at `/docs`.
 
+## Audio mixing
+
+Generated dialogue can be mixed into a complete stereo WAV soundtrack with `POST /api/v1/media/{media_id}/voices/{revision_id}/mix` using controls such as:
+
+```json
+{
+  "background_mode": "auto",
+  "dialogue_gain_db": 0,
+  "background_gain_db": -6,
+  "ducking_strength": "medium",
+  "target_loudness_lufs": -16,
+  "true_peak_db": -1.5
+}
+```
+
+The default `auto` mode prefers a dialogue-separated background stem at `artifacts/audio/background.wav` when one exists. Otherwise, it uses the original soundtrack and ducks it under generated speech. This fallback does **not** remove original dialogue; the API returns a warning. DUBX does not yet perform automatic dialogue/music/effects separation, so a clean stem must currently be supplied separately.
+
+Mixes are immutable revisions. `GET /api/v1/media/{media_id}/mixes/{mix_id}` returns the mix manifest and `GET /api/v1/media/{media_id}/mixes/{mix_id}/audio` streams the WAV preview. The mixer applies a limiter and EBU R128 loudness normalization, then records FFmpeg's loudness report when available.
+
 ## API
 
 - `GET /api/v1/health` — service health.
@@ -106,6 +126,8 @@ The API listens on `http://127.0.0.1:8000` by default. Interactive API documenta
 - `POST /api/v1/media/{media_id}/voices/{revision_id}/segments/{segment_index}/fit` — fit one WAV to its original dialogue window with FFmpeg's `atempo` filter. JSON body: `{"tolerance_ratio":0.10,"max_tempo_factor":1.25}`. This creates an immutable child revision, retains every other segment unchanged, and rejects corrections outside the configured tempo range. Requires FFmpeg on PATH (or `DUBX_FFMPEG_EXECUTABLE`).
 - `POST /api/v1/media/{media_id}/voices/{revision_id}/segments/{segment_index}/regenerate` — regenerate one WAV, optionally with a different `voice_id` and/or `pronunciation_overrides`. This creates a child voice revision and copies the other segment audio unchanged; the original revision is retained.
 - `GET /api/v1/media/{media_id}/voices/{revision_id}/segments/{segment_index}/audio` — stream the generated WAV for preview.
+- `POST /api/v1/media/{media_id}/voices/{revision_id}/mix` — mix generated dialogue at its source timestamps over the original soundtrack or `artifacts/audio/background.wav`. Supports background/dialogue gain, sidechain ducking, target loudness, and true-peak controls; creates an immutable mix revision.
+- `GET /api/v1/media/{media_id}/mixes/{mix_id}` and `GET /api/v1/media/{media_id}/mixes/{mix_id}/audio` — retrieve mix metadata and preview its WAV output.
 
 Lip synchronization now has shared Python contracts and a host-side subprocess adapter for an isolated MuseTalk 1.5 worker. The adapter sends a versioned JSON request over stdin, never invokes a shell, enforces a timeout, preserves source inputs, and validates the generated file with FFprobe (one video stream, one dubbed audio stream, and plausible segment duration). The actual MuseTalk worker, GPU inference, face detection/tracking, and API endpoint are not implemented yet. See `docs/lipsync-backend-evaluation.md` and `docs/lipsync-worker-protocol.md`. Configure the trusted worker command with `DUBX_LIPSYNC_WORKER_COMMAND` as a JSON argument array; keep CUDA/PyTorch and model assets in that separate environment.
 

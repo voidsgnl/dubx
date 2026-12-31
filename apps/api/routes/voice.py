@@ -1,12 +1,19 @@
-"""Voice generation API routes."""
+"""Voice generation and final dialogue-mix API routes."""
 
 from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import FileResponse
 
+from core.audio import AudioMixRequest
 from core.voice import (
     VoiceGenerationRequest,
     VoiceSegmentRegenerationRequest,
     VoiceSegmentTimingFitRequest,
+)
+from engines.audio.mixer import (
+    AudioMixError,
+    create_audio_mix,
+    get_audio_mix,
+    get_audio_mix_file,
 )
 from engines.voice.service import (
     VoiceGenerationError,
@@ -39,6 +46,43 @@ async def generate_media_voices(
     try:
         return await generate_translation_voices(media_id, translation_id, request)
     except VoiceGenerationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post(
+    "/{media_id}/voices/{revision_id}/mix",
+    status_code=status.HTTP_201_CREATED,
+    summary="Mix generated dialogue with the project soundtrack",
+)
+async def mix_media_voices(
+    media_id: str, revision_id: str, request: AudioMixRequest
+) -> dict[str, object]:
+    try:
+        return await create_audio_mix(media_id, revision_id, request)
+    except AudioMixError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.get(
+    "/{media_id}/mixes/{mix_id}",
+    summary="Get an immutable audio mix revision",
+)
+def get_media_audio_mix(media_id: str, mix_id: str) -> dict[str, object]:
+    try:
+        return get_audio_mix(media_id, mix_id)
+    except AudioMixError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.get(
+    "/{media_id}/mixes/{mix_id}/audio",
+    summary="Preview the mixed dubbed soundtrack",
+)
+def get_media_audio_mix_file(media_id: str, mix_id: str) -> FileResponse:
+    try:
+        path = get_audio_mix_file(media_id, mix_id)
+        return FileResponse(path, media_type="audio/wav", filename=path.name)
+    except AudioMixError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 

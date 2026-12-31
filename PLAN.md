@@ -174,13 +174,15 @@ Align visible mouth movement with the generated dialogue.
 Combine generated dialogue with the original audio.
 
 - [ ] Separate dialogue from music and sound effects where possible.
-- [ ] Preserve the original music and effects bed.
-- [ ] Mix generated dialogue into the soundtrack.
-- [ ] Provide dialogue gain, timing, and basic mix controls.
-- [ ] Prevent clipping and inspect loudness.
-- [ ] Support preview and re-rendering of changed sections.
+- [x] Preserve a supplied dialogue-separated music/effects bed; fall back to the original soundtrack with explicit source-dialogue warning and ducking.
+- [x] Mix generated dialogue at its source timestamps into the soundtrack.
+- [x] Provide dialogue/background gain and ducking controls.
+- [x] Apply limiting and EBU R128 loudness normalization; record the FFmpeg loudness report.
+- [~] Save immutable mix revisions and provide WAV preview; section-only preview/re-rendering remains outstanding.
 
 **Completion criteria:** The dubbed dialogue is intelligible and integrated with the retained soundtrack.
+
+**Current implementation:** `core/audio.py` defines validated mix controls. `engines/audio/mixer.py` combines every generated voice WAV at its source timestamp with either the original soundtrack or an optional dialogue-separated `artifacts/audio/background.wav` stem. The default `auto` mode prefers the stem when present; otherwise it uses the original soundtrack, applies sidechain ducking, and returns a warning because ducking does not remove the original dialogue. The mixer applies gain controls, a limiter, EBU R128 loudness normalization, validates the resulting PCM stereo WAV, and stores immutable mix revisions. API routes provide mix creation, metadata retrieval, and audio preview. Automatic stem separation and section-only re-rendering are not implemented.
 
 ### Phase 10 — Final rendering and export
 
