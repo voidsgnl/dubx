@@ -160,6 +160,7 @@ async def generate_translation_voices(
             "provider": provider.name,
             "target_language": translation["target_language"],
             "voice_assignments": assignments,
+            "segment_voice_overrides": {},
             "default_voice_id": request.default_voice_id,
             "segments": output_segments,
             "created_at": datetime.now(UTC).isoformat(),
@@ -245,10 +246,8 @@ async def regenerate_voice_segment(
             "voice_id": voice_id,
             **audio_metadata,
         }
-        assignments = dict(parent.get("voice_assignments", {}))
-        speaker_id = segment.get("speaker_id")
-        if speaker_id:
-            assignments[speaker_id] = voice_id
+        segment_overrides = dict(parent.get("segment_voice_overrides", {}))
+        segment_overrides[str(segment_index)] = voice_id
         manifest = {
             key: value
             for key, value in parent.items()
@@ -258,7 +257,7 @@ async def regenerate_voice_segment(
             {
                 "voice_revision_id": revision_id_new,
                 "parent_voice_revision_id": revision_id,
-                "voice_assignments": assignments,
+                "segment_voice_overrides": segment_overrides,
                 "segments": updated_segments,
                 "created_at": datetime.now(UTC).isoformat(),
             }
