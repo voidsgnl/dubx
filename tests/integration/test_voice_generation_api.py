@@ -66,6 +66,10 @@ def test_voice_generation_api_creates_per_segment_artifacts(
             }
 
     monkeypatch.setattr(service, "_get_provider", lambda: FakeProvider())
+    catalog = TestClient(app).get("/api/v1/media/voice-models")
+    assert catalog.status_code == 200
+    assert catalog.json() == [{"voice_id": "voice-a"}]
+
     response = TestClient(app).post(
         f"/api/v1/media/{media_id}/translations/{translation_id}/voices",
         json={
