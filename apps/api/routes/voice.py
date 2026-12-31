@@ -9,11 +9,17 @@ from engines.voice.service import (
     generate_translation_voices,
     get_voice_segment_audio,
     get_voice_revision,
+    list_available_voices,
     list_voice_revisions,
     regenerate_voice_segment,
 )
 
 router = APIRouter(prefix="/media", tags=["voice"])
+
+@router.get("/voice-models", summary="List locally installed Piper voice models")
+def list_local_voice_models() -> list[dict[str, str]]:
+    return list_available_voices()
+
 
 
 @router.post(
