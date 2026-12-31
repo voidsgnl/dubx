@@ -17,3 +17,11 @@ class VoiceGenerationRequest(BaseModel):
     default_voice_id: str | None = Field(
         default=None, min_length=1, max_length=120, pattern=r"^[A-Za-z0-9_.-]+$"
     )
+
+
+class VoiceSegmentRegenerationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    voice_id: str | None = Field(
+        default=None, min_length=1, max_length=120, pattern=r"^[A-Za-z0-9_.-]+$"
+    )
