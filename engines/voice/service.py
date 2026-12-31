@@ -303,3 +303,19 @@ def list_voice_revisions(media_id: str) -> list[dict[str, object]]:
             }
         )
     return sorted(revisions, key=lambda item: item["created_at"])
+
+
+def get_voice_segment_audio(media_id: str, revision_id: str, segment_index: int) -> Path:
+    """Resolve one generated WAV after validating its revision and segment metadata."""
+    revision = get_voice_revision(media_id, revision_id)
+    segments = revision["segments"]
+    if segment_index < 0 or segment_index >= len(segments):
+        raise VoiceGenerationError("Voice segment index is out of range.", 404)
+    expected_filename = f"segment_{segment_index:05d}.wav"
+    if segments[segment_index].get("audio_file") != expected_filename:
+        raise VoiceGenerationError("Stored voice segment metadata is invalid.", 500)
+    directory = Path(revision["artifact_directory"]).resolve()
+    audio_path = (directory / expected_filename).resolve()
+    if not audio_path.is_relative_to(directory) or not audio_path.is_file():
+        raise VoiceGenerationError("Generated voice audio was not found.", 404)
+    return audio_path
