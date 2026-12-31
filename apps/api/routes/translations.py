@@ -1,10 +1,13 @@
 """Translation and dialogue-localization API routes."""
 
-from fastapi import APIRouter, HTTPException, status
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, status
 
 from core.translation import TranslationEdit, TranslationRequest
 from engines.translation.service import (
     TranslationError,
+    assess_dialogue_fit,
     get_translation,
     list_translations,
     revise_translation,
@@ -36,12 +39,25 @@ def list_media_translations(media_id: str) -> list[dict[str, object]]:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
-@router.get(
-    "/{media_id}/translations/{translation_id}", summary="Retrieve a translation revision"
-)
+@router.get("/{media_id}/translations/{translation_id}", summary="Retrieve a translation revision")
 def get_media_translation(media_id: str, translation_id: str) -> dict[str, object]:
     try:
         return get_translation(media_id, translation_id)
+    except TranslationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.get(
+    "/{media_id}/translations/{translation_id}/fit",
+    summary="Assess translated dialogue against a speaking-rate budget",
+)
+def assess_media_translation_fit(
+    media_id: str,
+    translation_id: str,
+    max_characters_per_second: Annotated[float, Query(gt=0, le=100)],
+) -> dict[str, object]:
+    try:
+        return assess_dialogue_fit(media_id, translation_id, max_characters_per_second)
     except TranslationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 

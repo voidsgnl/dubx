@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import math
 import uuid
 from datetime import UTC, datetime
 from functools import lru_cache
@@ -93,8 +94,11 @@ async def translate_transcript(
         raise TranslationError(str(exc), exc.status_code) from exc
 
     transcript = TranscriptResult.model_validate(
-        {key: value for key, value in stored.items()
-         if key not in {"transcript_id", "parent_id", "created_at"}}
+        {
+            key: value
+            for key, value in stored.items()
+            if key not in {"transcript_id", "parent_id", "created_at"}
+        }
     )
     source_language = transcript.language
     if not source_language:
@@ -149,13 +153,15 @@ def list_translations(media_id: str) -> list[dict[str, object]]:
     summaries = []
     for path in directory.glob("*.json"):
         result, revision = _read_revision(_find_revision(directory, path.stem))
-        summaries.append({
-            **revision,
-            "source_transcript_id": result.source_transcript_id,
-            "source_language": result.source_language,
-            "target_language": result.target_language,
-            "segment_count": len(result.segments),
-        })
+        summaries.append(
+            {
+                **revision,
+                "source_transcript_id": result.source_transcript_id,
+                "source_language": result.source_language,
+                "target_language": result.target_language,
+                "segment_count": len(result.segments),
+            }
+        )
     return sorted(summaries, key=lambda item: (item["created_at"] or "", item["translation_id"]))
 
 
@@ -163,6 +169,40 @@ def get_translation(media_id: str, translation_id: str) -> dict[str, object]:
     directory = _translation_dir(media_id)
     result, revision = _read_revision(_find_revision(directory, translation_id))
     return {**result.model_dump(mode="json"), **revision}
+
+
+def assess_dialogue_fit(
+    media_id: str, translation_id: str, max_characters_per_second: float
+) -> dict[str, object]:
+    """Report a configurable character budget for each fixed dialogue window."""
+    if not math.isfinite(max_characters_per_second) or max_characters_per_second <= 0:
+        raise TranslationError("Maximum characters per second must be positive.", 422)
+
+    translation = get_translation(media_id, translation_id)
+    segments = []
+    for segment in translation["segments"]:
+        duration = segment["end"] - segment["start"]
+        character_count = len(segment["translated_text"])
+        character_budget = max(1, math.floor(duration * max_characters_per_second))
+        over_budget = max(0, character_count - character_budget)
+        segments.append(
+            {
+                "source_segment_index": segment["source_segment_index"],
+                "start": segment["start"],
+                "end": segment["end"],
+                "speaker_id": segment["speaker_id"],
+                "translated_text": segment["translated_text"],
+                "character_count": character_count,
+                "character_budget": character_budget,
+                "characters_over_budget": over_budget,
+                "over_budget": over_budget > 0,
+            }
+        )
+    return {
+        "translation_id": translation_id,
+        "max_characters_per_second": max_characters_per_second,
+        "segments": segments,
+    }
 
 
 def revise_translation(
