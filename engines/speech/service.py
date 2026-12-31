@@ -171,10 +171,11 @@ def revise_transcript(
         s.model_copy(update={"confidence": known.get((s.start, s.end, s.text))})
         for s in segments
     ]
-    payload, _ = _save_revision(
-        project_dir, parent.model_copy(
-            update={"segments": edited, "speakers": speakers if speakers is not None else parent.speakers}
-        ),
-        parent_id=transcript_id
+    updated = parent.model_copy(
+        update={
+            "segments": edited,
+            "speakers": speakers if speakers is not None else parent.speakers,
+        }
     )
+    payload, _ = _save_revision(project_dir, updated, parent_id=transcript_id)
     return payload
