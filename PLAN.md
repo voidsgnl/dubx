@@ -4,7 +4,7 @@
 >
 > **Tagline:** Every voice. Every language. Every story.
 >
-> **Project status:** Early development. Media ingestion and audio extraction are implemented. The local transcription and diarization paths are implemented with runtime verification pending. Phase 5 now has a local translation provider and immutable translation review API; dialogue adaptation remains outstanding.
+> **Project status:** Early development. Media ingestion, audio extraction, translation review, and the initial local Piper voice-generation path are implemented. Transcription, diarization, translation, and voice generation still require runtime verification on a configured machine.
 
 This document is the working development plan for DUBX. It records the intended build order, deliverables, and completion criteria. Update the checkboxes as features are implemented and verified.
 
@@ -124,10 +124,10 @@ Translate dialogue while keeping it suitable for the original scene and timing.
 
 Generate dubbed speech for translated dialogue.
 
-- [ ] Define a text-to-speech provider interface.
-- [ ] Support voice selection and per-speaker voice assignment.
-- [ ] Generate audio per dialogue segment.
-- [ ] Track generated audio artifacts and their source text.
+- [x] Define a text-to-speech provider interface.
+- [x] Support voice selection and per-speaker voice assignment.
+- [x] Generate audio per dialogue segment through the local Piper CLI adapter.
+- [x] Track generated audio artifacts and their source text in immutable generation manifests.
 - [ ] Support regeneration of individual segments without rebuilding the entire project.
 - [ ] Add pronunciation and voice configuration controls.
 - [ ] Support consent-based voice replication only where explicitly authorized.
@@ -220,9 +220,9 @@ Improve scale, language coverage, extensibility, and reliability.
 
 ## 4. Immediate next milestone
 
-**Continue Phase 5: Dialogue adaptation and translation verification.**
+**Continue Phase 6: Voice generation.**
 
-The local Argos adapter, translation API, immutable revision storage, and edit-alignment validation are implemented. Install the optional dependency with `uv sync --extra translation --group dev` and install the required Argos language packages. Next, run the unit and API tests, evaluate real language-pair output, and calibrate speaking-rate defaults by language and scene type. The optional Ollama adaptation endpoint is now implemented and creates immutable child revisions after validating the generated character budget.
+The initial Piper integration now assigns configured local voices to speakers and writes one WAV artifact per translated segment. Generated outputs are grouped into immutable revision directories with a manifest. Next, add single-segment regeneration and pronunciation controls, then run the voice-generation tests and validate real output using installed Piper voice models. Timing, emotion, and pacing remain in Phase 7.
 
 ## 5. Architecture direction
 
