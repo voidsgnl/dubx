@@ -49,6 +49,16 @@ def _voice_model(voice_id: str) -> Path:
     return model
 
 
+def _apply_pronunciation(text: str, overrides: dict[str, str]) -> str:
+    """Apply literal pronunciation substitutions, longest phrase first."""
+    result = text
+    for source, pronunciation in sorted(
+        overrides.items(), key=lambda item: len(item[0]), reverse=True
+    ):
+        result = re.sub(re.escape(source), lambda _: pronunciation, result, flags=re.IGNORECASE)
+    return result
+
+
 def _voice_dir(media_id: str) -> Path:
     try:
         project_dir, _ = _find_source(media_id)
@@ -124,7 +134,9 @@ async def generate_translation_voices(
             try:
                 audio_metadata = await asyncio.to_thread(
                     provider.synthesize,
-                    segment["translated_text"],
+                    _apply_pronunciation(
+                        segment["translated_text"], request.pronunciation_overrides
+                    ),
                     voice_model=models[voice_id],
                     output_path=output_path,
                 )
@@ -146,6 +158,9 @@ async def generate_translation_voices(
                     "end": segment["end"],
                     "source_text": segment["source_text"],
                     "translated_text": segment["translated_text"],
+                    "synthesis_text": _apply_pronunciation(
+                        segment["translated_text"], request.pronunciation_overrides
+                    ),
                     "speaker_id": segment["speaker_id"],
                     "voice_id": voice_id,
                     "audio_file": filename,
@@ -161,6 +176,7 @@ async def generate_translation_voices(
             "target_language": translation["target_language"],
             "voice_assignments": assignments,
             "segment_voice_overrides": {},
+            "pronunciation_overrides": request.pronunciation_overrides,
             "default_voice_id": request.default_voice_id,
             "segments": output_segments,
             "created_at": datetime.now(UTC).isoformat(),
@@ -216,6 +232,12 @@ async def regenerate_voice_segment(
     segment = segments[segment_index]
     voice_id = request.voice_id or segment["voice_id"]
     model = _voice_model(voice_id)
+    pronunciation_overrides = (
+        request.pronunciation_overrides
+        if request.pronunciation_overrides is not None
+        else parent.get("pronunciation_overrides", {})
+    )
+    synthesis_text = _apply_pronunciation(segment["translated_text"], pronunciation_overrides)
     directory = _voice_dir(media_id)
     source_directory = Path(parent["artifact_directory"]).resolve()
     if not source_directory.is_relative_to(directory.resolve()):
@@ -236,7 +258,7 @@ async def regenerate_voice_segment(
         output_path = temporary / filename
         audio_metadata = await asyncio.to_thread(
             provider.synthesize,
-            segment["translated_text"],
+            synthesis_text,
             voice_model=model,
             output_path=output_path,
         )
@@ -244,6 +266,7 @@ async def regenerate_voice_segment(
         updated_segments[segment_index] = {
             **updated_segments[segment_index],
             "voice_id": voice_id,
+            "synthesis_text": synthesis_text,
             **audio_metadata,
         }
         segment_overrides = dict(parent.get("segment_voice_overrides", {}))
@@ -258,6 +281,7 @@ async def regenerate_voice_segment(
                 "voice_revision_id": revision_id_new,
                 "parent_voice_revision_id": revision_id,
                 "segment_voice_overrides": segment_overrides,
+                "pronunciation_overrides": pronunciation_overrides,
                 "segments": updated_segments,
                 "created_at": datetime.now(UTC).isoformat(),
             }
