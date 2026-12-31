@@ -2,7 +2,7 @@
 
 AI-powered movie dubbing and localization studio. DUBX is being built as a modular media-processing pipeline for transcription, translation, voice generation, lip synchronization, and final audio/video rendering.
 
-> **Status:** early development. The first runnable API milestone supports source-video ingestion and FFprobe-based media inspection. Transcription, translation, voice generation, and dubbing are not implemented yet.
+> **Status:** early development. Source-video ingestion, FFmpeg audio preparation, and the first local speech-transcription workflow are implemented. Speaker diarization, translation, voice generation, and final dubbing are still in development.
 
 ## Current capability
 
@@ -11,6 +11,8 @@ AI-powered movie dubbing and localization studio. DUBX is being built as a modul
 - Validate uploads and inspect media streams, duration, codecs, and format with FFprobe.
 - Keep imported source media separate from generated artifacts.
 - Extract mono, 16 kHz PCM WAV audio from imported videos for speech processing.
+- Transcribe prepared audio locally with Faster-Whisper, returning timestamped segments and detected language.
+- Save each transcription as a separate JSON artifact so a later run does not overwrite an earlier transcript.
 
 ## Planned pipeline
 
@@ -25,8 +27,27 @@ AI-powered movie dubbing and localization studio. DUBX is being built as a modul
 
 Requirements: Python 3.11+, FFmpeg (including `ffprobe`), and `uv`.
 
+Install the API and development dependencies:
+
 ```bash
 bash scripts/bootstrap.sh
+```
+
+Install the optional local speech-recognition engine:
+
+```bash
+uv sync --extra speech --group dev
+```
+
+The first transcription run downloads the configured Faster-Whisper model. Defaults are `small`, CPU, and `int8`. Configure these with:
+
+- `DUBX_WHISPER_MODEL` — model size/name (default: `small`).
+- `DUBX_WHISPER_DEVICE` — `cpu` or a supported accelerator (default: `cpu`).
+- `DUBX_WHISPER_COMPUTE_TYPE` — compute precision (default: `int8`).
+
+Start the API:
+
+```bash
 uv run uvicorn apps.api.main:app --reload
 ```
 
@@ -37,6 +58,7 @@ The API listens on `http://127.0.0.1:8000` by default. Interactive API documenta
 - `GET /api/v1/health` — service health.
 - `POST /api/v1/media/import` — multipart upload using the `file` field. Supported formats: MP4, MKV, MOV, WebM, M4V, and AVI. Maximum upload size: 2 GiB.
 - `POST /api/v1/media/{media_id}/audio` — extract the first audio stream to `artifacts/audio/speech.wav` in the asset's project and return its metadata. Running it again replaces only that file. Errors: 400 invalid identifier, 404 unknown media, 422 no audio or failed extraction, 503 FFmpeg unavailable, 504 timeout.
+- `POST /api/v1/media/{media_id}/transcript` — transcribe the prepared WAV and save a new JSON transcript revision under `artifacts/transcripts/`. Optional query parameter: `language` (for example, `?language=en`). Requires the `speech` extra and a prepared audio artifact. Errors: 400 invalid media path, 404 unknown media, 409 audio not extracted, 503 speech engine not installed, 422 transcription failure.
 
 Imported media is stored under `data/projects/` by default. Set `DUBX_MEDIA_ROOT` to use another local directory.
 
