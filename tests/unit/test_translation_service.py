@@ -5,7 +5,6 @@ from pathlib import Path
 import pytest
 
 from core.translation import TranslationSegment
-from engines.speech import service as speech_service
 from engines.translation import service
 
 
