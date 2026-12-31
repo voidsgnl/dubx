@@ -281,3 +281,52 @@ A milestone is complete when:
 | Studio UI | Not started |
 
 > Keep this snapshot synchronized with the actual code. A planned feature should only be marked implemented after it exists and has been verified.
+
+## 8. AI-agent execution protocol
+
+This plan is intended to be usable by different coding agents without relying on prior chat history. Any agent working on DUBX must first read:
+
+1. `AGENTS.md` — repository-wide working rules.
+2. `PLAN.md` — roadmap, current milestone, and acceptance criteria.
+3. `README.md` — setup and current capabilities.
+4. Relevant architecture and API documentation, plus the source and tests for the area being changed.
+
+### Task selection
+
+- Work on the earliest incomplete milestone unless the task explicitly names another item.
+- Break milestones into small, independently verifiable tasks.
+- Before implementation, identify the exact files/modules expected to change, dependencies, and acceptance tests.
+- Do not mark roadmap items complete based only on code being written; verify them with tests or a documented manual check.
+- If a task is blocked by a missing contract or decision, document the blocker and propose the smallest compatible resolution rather than inventing a competing architecture.
+
+### Parallel work
+
+Parallel agents are encouraged when tasks have clear boundaries.
+
+- Assign each agent explicit file or module ownership.
+- Prefer independent work such as API contracts, isolated engine adapters, documentation, and tests.
+- Shared interfaces and domain models must be agreed before dependent engine implementations begin.
+- Do not have multiple agents edit the same file at the same time.
+- Do not integrate unreviewed changes blindly. Reconcile interfaces, run the full relevant checks, and inspect the combined diff.
+- Keep integration commits serialized to avoid lost updates and conflicting repository writes.
+
+### Task completion report
+
+Every completed task should report:
+
+- Task and milestone addressed.
+- Files added, changed, or removed.
+- Design or interface decisions made.
+- Tests and commands actually executed, with results.
+- Known limitations or follow-up tasks.
+- Roadmap checkboxes changed, if any.
+
+Agents must distinguish clearly between tests that were run and tests that were merely added or recommended.
+
+### Roadmap maintenance
+
+- Keep this file as the single high-level source of truth for project progress.
+- Update the current project snapshot and milestone status when implementation changes.
+- Add detailed implementation notes to `docs/` rather than allowing this roadmap to become an implementation diary.
+- If scope or sequencing changes, explain why in the relevant plan section and update dependent milestones.
+
