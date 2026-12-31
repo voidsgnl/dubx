@@ -111,7 +111,7 @@ Translate dialogue while keeping it suitable for the original scene and timing.
 - [x] Define a provider-independent translation-provider interface.
 - [x] Support source and target language selection through transcript metadata and request input.
 - [x] Translate transcript segments while retaining their timestamps and speaker IDs.
-- [~] Support dialogue adaptation for natural phrasing and approximate speaking duration (configurable per-segment character-budget review implemented; automatic concise alternatives and language-specific rate evaluation remain outstanding).
+- [~] Support dialogue adaptation for natural phrasing and approximate speaking duration (configurable character budgets and optional Ollama-generated alternatives are implemented; language-specific rate calibration and quality verification remain outstanding).
 - [x] Preserve segment-to-segment alignment and immutable translation revisions.
 - [x] Add API endpoints to list, retrieve, and edit translation revisions.
 - [~] Establish initial local language-package support through Argos Translate; language-pair installation and quality evaluation remain outstanding.
