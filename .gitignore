@@ -6,12 +6,16 @@ build/
 dist/
 *.egg-info/
 .pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
 .env
 .env.*
 !.env.example
 
-# Model weights and media
+# Runtime data, media and model weights
+data/
 models/
 checkpoints/
 *.pt
@@ -21,6 +25,8 @@ checkpoints/
 *.mp4
 *.mkv
 *.mov
+*.webm
+*.avi
 *.wav
 *.mp3
 
