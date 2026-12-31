@@ -32,6 +32,7 @@ class TranslationResult(BaseModel):
     source_language: str
     target_language: str
     provider: str
+    adaptation_provider: str | None = None
     segments: list[TranslationSegment]
 
 
@@ -47,3 +48,10 @@ class TranslationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     target_language: str = Field(min_length=2, max_length=16)
+
+
+class DialogueAdaptationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    max_characters_per_second: float = Field(gt=0, le=100)
+    context: str | None = Field(default=None, max_length=1000)
