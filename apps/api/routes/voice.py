@@ -1,11 +1,13 @@
 """Voice generation API routes."""
 
 from fastapi import APIRouter, HTTPException, status
+from fastapi.responses import FileResponse
 
 from core.voice import VoiceGenerationRequest, VoiceSegmentRegenerationRequest
 from engines.voice.service import (
     VoiceGenerationError,
     generate_translation_voices,
+    get_voice_segment_audio,
     get_voice_revision,
     list_voice_revisions,
     regenerate_voice_segment,
@@ -53,6 +55,20 @@ def list_media_voices(media_id: str) -> list[dict[str, object]]:
     except VoiceGenerationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
+
+
+@router.get(
+    "/{media_id}/voices/{revision_id}/segments/{segment_index}/audio",
+    summary="Preview a generated dialogue segment",
+)
+def get_media_voice_segment_audio(
+    media_id: str, revision_id: str, segment_index: int
+) -> FileResponse:
+    try:
+        path = get_voice_segment_audio(media_id, revision_id, segment_index)
+        return FileResponse(path, media_type="audio/wav", filename=path.name)
+    except VoiceGenerationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 @router.get("/{media_id}/voices/{revision_id}", summary="Retrieve a generated voice revision")
 def get_media_voice_revision(media_id: str, revision_id: str) -> dict[str, object]:
