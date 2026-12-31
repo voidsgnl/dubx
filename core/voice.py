@@ -29,7 +29,9 @@ class VoiceGenerationRequest(BaseModel):
             or len(pronunciation) > 200
             for source, pronunciation in value.items()
         ):
-            raise ValueError("Pronunciation entries must contain non-empty text up to 200 characters.")
+            raise ValueError(
+                "Pronunciation entries must contain non-empty text up to 200 characters."
+            )
         return value
 
 
