@@ -224,7 +224,7 @@ Improve scale, language coverage, extensibility, and reliability.
 
 **Continue Phase 7: Emotion, delivery, and timing.**
 
-The first Phase 7 slice adds provider-independent emotion and delivery instructions, speaker-level profiles, segment overrides, and a timing assessment endpoint. The current Piper adapter stores these instructions but does not apply expressive synthesis controls or time-stretching. Next, add provider-supported pacing controls and safe manual timing adjustments. Separately, run the outstanding Phase 6 voice-generation tests and validate real Piper output with installed models before treating voice generation as runtime-verified.
+The first Phase 7 slice adds provider-independent emotion and delivery instructions, speaker-level profiles, segment overrides, and a timing assessment endpoint. Piper now applies speaking-rate instructions through its native length-scale control (0.75x–1.25x), including single-segment regeneration. Emotion and delivery labels remain metadata-only in the Piper adapter. Next, add safe manual timing adjustments and verify generated audio against target windows. Separately, run the outstanding Phase 6 voice-generation tests and validate real Piper output with installed models before treating voice generation as runtime-verified.
 
 ## 5. Architecture direction
 
@@ -271,7 +271,7 @@ A milestone is complete when:
 | Speaker diarization | Local pyannote adapter, overlap assignment, and API revision flow implemented; verification pending |
 | Translation | Local Argos provider, aligned segment translation, immutable revisions, edit API, and configurable fit review implemented; runtime verification, language-pair evaluation, and concise alternatives pending |
 | Voice generation | Local Piper provider, voice catalog, per-speaker assignments, pronunciation overrides, per-segment WAV artifacts, audio preview, immutable manifests, single-segment regeneration, delivery metadata, and timing assessment implemented; runtime verification pending |
-| Emotion, delivery, and timing | Delivery metadata and duration assessment implemented; expressive synthesis and timing correction not yet implemented |
+| Emotion, delivery, and timing | Piper speaking-rate control and duration assessment implemented; expressive emotion synthesis and post-generation timing correction not yet implemented |
 | Lip synchronization | Not started |
 | Audio mixing | Not started |
 | Final rendering | Not started |

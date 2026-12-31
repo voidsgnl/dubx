@@ -165,6 +165,7 @@ async def generate_translation_voices(
         ):
             filename = f"segment_{index:05d}.wav"
             output_path = temporary / filename
+            delivery_instruction = _delivery_for_segment(request, segment, index)
             try:
                 audio_metadata = await asyncio.to_thread(
                     provider.synthesize,
@@ -173,6 +174,7 @@ async def generate_translation_voices(
                     ),
                     voice_model=models[voice_id],
                     output_path=output_path,
+                    speaking_rate=float(delivery_instruction["speaking_rate"]),
                 )
             except RuntimeError as exc:
                 message = str(exc)
@@ -197,8 +199,8 @@ async def generate_translation_voices(
                     ),
                     "speaker_id": segment["speaker_id"],
                     "voice_id": voice_id,
-                    "delivery_instruction": _delivery_for_segment(request, segment, index),
-                    "delivery_application": "metadata_only",
+                    "delivery_instruction": delivery_instruction,
+                    "delivery_application": "speaking_rate_applied_emotion_delivery_metadata_only",
                     "audio_file": filename,
                     **audio_metadata,
                 }
@@ -322,22 +324,24 @@ async def regenerate_voice_segment(
     try:
         shutil.copytree(source_directory, temporary)
         output_path = temporary / filename
+        delivery_instruction = (
+            request.delivery.model_dump()
+            if request.delivery is not None
+            else dict(segment.get("delivery_instruction", {}))
+        )
         audio_metadata = await asyncio.to_thread(
             provider.synthesize,
             synthesis_text,
             voice_model=model,
             output_path=output_path,
+            speaking_rate=float(delivery_instruction.get("speaking_rate", 1.0)),
         )
         updated_segments = [dict(item) for item in segments]
         updated_segments[segment_index] = {
             **updated_segments[segment_index],
             "voice_id": voice_id,
-            "delivery_instruction": (
-                request.delivery.model_dump()
-                if request.delivery is not None
-                else updated_segments[segment_index].get("delivery_instruction", {})
-            ),
-            "delivery_application": "metadata_only",
+            "delivery_instruction": delivery_instruction,
+            "delivery_application": "speaking_rate_applied_emotion_delivery_metadata_only",
             "synthesis_text": synthesis_text,
             **audio_metadata,
         }

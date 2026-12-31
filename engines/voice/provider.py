@@ -12,7 +12,8 @@ class VoiceProvider(Protocol):
     name: str
 
     def synthesize(
-        self, text: str, *, voice_model: Path, output_path: Path
+        self, text: str, *, voice_model: Path, output_path: Path,
+        speaking_rate: float = 1.0,
     ) -> dict[str, object]: ...
 
 
@@ -25,7 +26,14 @@ class PiperVoiceProvider:
         self.executable = executable or os.getenv("DUBX_PIPER_EXECUTABLE", "piper")
         self.timeout = timeout
 
-    def synthesize(self, text: str, *, voice_model: Path, output_path: Path) -> dict[str, object]:
+    def synthesize(
+        self, text: str, *, voice_model: Path, output_path: Path,
+        speaking_rate: float = 1.0,
+    ) -> dict[str, object]:
+        if not 0.75 <= speaking_rate <= 1.25:
+            raise ValueError("Speaking rate must be between 0.75 and 1.25.")
+        # Piper's length_scale is a duration multiplier: lower values speak faster.
+        length_scale = 1.0 / speaking_rate
         executable = shutil.which(self.executable)
         if executable is None:
             raise RuntimeError(
@@ -48,6 +56,8 @@ class PiperVoiceProvider:
                     str(voice_model),
                     "--output_file",
                     str(output_path),
+                    "--length_scale",
+                    f"{length_scale:.4f}",
                 ],
                 input=text,
                 text=True,
@@ -86,4 +96,6 @@ class PiperVoiceProvider:
             "channels": channels,
             "sample_width_bytes": sample_width,
             "size_bytes": output_path.stat().st_size,
+            "speaking_rate": speaking_rate,
+            "length_scale": round(length_scale, 4),
         }

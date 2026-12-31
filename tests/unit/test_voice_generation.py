@@ -52,7 +52,7 @@ def make_translation(root: Path) -> tuple[str, str]:
 class FakeVoiceProvider:
     name = "fake-piper"
 
-    def synthesize(self, text, *, voice_model, output_path):
+    def synthesize(self, text, *, voice_model, output_path, speaking_rate=1.0):
         output_path.parent.mkdir(parents=True, exist_ok=True)
         with wave.open(str(output_path), "wb") as audio:
             audio.setnchannels(1)
@@ -194,10 +194,14 @@ async def test_pronunciation_overrides_are_applied_and_recorded(
     class RecordingProvider(FakeVoiceProvider):
         def __init__(self):
             self.spoken_text = []
+        self.speaking_rates = []
 
-        def synthesize(self, text, *, voice_model, output_path):
+        def synthesize(self, text, *, voice_model, output_path, speaking_rate=1.0):
             self.spoken_text.append(text)
-            return super().synthesize(text, voice_model=voice_model, output_path=output_path)
+            self.speaking_rates.append(speaking_rate)
+            return super().synthesize(
+                text, voice_model=voice_model, output_path=output_path, speaking_rate=speaking_rate
+            )
 
     provider = RecordingProvider()
     monkeypatch.setattr(service, "_get_provider", lambda: provider)

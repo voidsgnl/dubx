@@ -53,7 +53,7 @@ def test_voice_generation_api_creates_per_segment_artifacts(tmp_path: Path, monk
     class FakeProvider:
         name = "fake-piper"
 
-        def synthesize(self, text, *, voice_model, output_path):
+        def synthesize(self, text, *, voice_model, output_path, speaking_rate=1.0):
             with wave.open(str(output_path), "wb") as audio:
                 audio.setnchannels(1)
                 audio.setsampwidth(2)
@@ -94,7 +94,9 @@ def test_voice_generation_api_creates_per_segment_artifacts(tmp_path: Path, monk
     assert body["pronunciation_overrides"] == {"Bonjour": "bon-ZHOOR"}
     assert body["segments"][0]["delivery_instruction"]["emotion"] == "sad"
     assert body["segments"][0]["delivery_instruction"]["delivery"] == "soft"
-    assert body["segments"][0]["delivery_application"] == "metadata_only"
+    assert body["segments"][0]["delivery_application"] == "speaking_rate_applied_emotion_delivery_metadata_only"
+    assert body["segments"][0]["speaking_rate"] == 0.9
+    assert body["segments"][0]["length_scale"] == 1.1111
     assert Path(body["artifact_directory"], body["segments"][0]["audio_file"]).is_file()
 
     listing = TestClient(app).get(f"/api/v1/media/{media_id}/voices")

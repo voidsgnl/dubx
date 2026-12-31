@@ -18,7 +18,7 @@ AI-powered movie dubbing and localization studio. DUBX is being built as a modul
 - Save translation results as immutable revisions and edit translated text without changing source alignment.
 - Assess translated dialogue against a configurable character budget and optionally generate shorter alternatives with a local Ollama model, saving accepted adaptations as child revisions.
 - Generate separate WAV dialogue segments using local Piper voices, with per-speaker voice assignments and immutable generation manifests.
-- Attach provider-independent emotion and delivery direction at default, speaker, or segment level; the current Piper adapter records these instructions but does not yet apply expressive controls during synthesis.
+- Apply per-segment speaking-rate controls through Piper's native length-scale setting (0.75x–1.25x); emotion and delivery labels are retained as metadata because Piper does not provide expressive emotion controls through this adapter.
 - Compare generated speech duration with each source dialogue window and identify segments that are too short, too long, or within tolerance.
 
 ## Planned pipeline
@@ -92,7 +92,7 @@ The API listens on `http://127.0.0.1:8000` by default. Interactive API documenta
 - `GET /api/v1/media/voice-models` — list Piper voices installed in the configured local voice directory.
 - `POST /api/v1/media/{media_id}/translations/{translation_id}/voices` — generate one WAV per translated segment. Example body: `{"assignments":[{"speaker_id":"speaker_001","voice_id":"en_US-lessac-medium"}],"default_voice_id":"en_US-lessac-medium","pronunciation_overrides":{"DUBX":"dub-ex"},"default_delivery":{"emotion":"neutral","delivery":"calm"},"speaker_delivery_overrides":{"speaker_001":{"emotion":"happy","delivery":"firm"}}}`. Pronunciation overrides are literal text substitutions applied only to TTS input; original translated dialogue remains unchanged and both forms are recorded in the manifest. Every referenced voice must have a local Piper `.onnx` model and `.onnx.json` sidecar. Speaker assignments are checked against the source translation. Each run creates a new immutable artifact directory under `artifacts/voice/{voice_revision_id}/` with a manifest and segment WAV files.
 - `GET /api/v1/media/{media_id}/voices` and `GET /api/v1/media/{media_id}/voices/{revision_id}` — list and retrieve generated voice revisions and their segment metadata.
-- `GET /api/v1/media/{media_id}/voices/{revision_id}/timing?tolerance_ratio=0.10` — compare each generated WAV duration with its source dialogue window. The default tolerance is 10%; results are `fits`, `too_short`, or `too_long`. This is an assessment endpoint and does not time-stretch audio.
+- `GET /api/v1/media/{media_id}/voices/{revision_id}/timing?tolerance_ratio=0.10` — compare each generated WAV duration with its source dialogue window. The default tolerance is 10%; results are `fits`, `too_short`, or `too_long`. Speaking-rate instructions are applied during Piper synthesis using its native `--length_scale` option; this is not post-generation time-stretching, and automatic fit-to-window correction remains planned.
 - `POST /api/v1/media/{media_id}/voices/{revision_id}/segments/{segment_index}/regenerate` — regenerate one WAV, optionally with a different `voice_id` and/or `pronunciation_overrides`. This creates a child voice revision and copies the other segment audio unchanged; the original revision is retained.
 - `GET /api/v1/media/{media_id}/voices/{revision_id}/segments/{segment_index}/audio` — stream the generated WAV for preview.
 

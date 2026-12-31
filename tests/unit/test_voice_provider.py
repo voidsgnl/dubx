@@ -17,7 +17,9 @@ from pathlib import Path
 args = sys.argv
 output = Path(args[args.index("--output_file") + 1])
 spoken_text = sys.stdin.read()
+length_scale = sys.argv[sys.argv.index("--length_scale") + 1]
 output.with_suffix(".txt").write_text(spoken_text, encoding="utf-8")
+output.with_suffix(".rate").write_text(length_scale, encoding="utf-8")
 with wave.open(str(output), "wb") as audio:
     audio.setnchannels(1)
     audio.setsampwidth(2)
@@ -45,7 +47,7 @@ def test_piper_provider_runs_cli_and_validates_wav_output(tmp_path: Path) -> Non
     output = tmp_path / "generated.wav"
 
     metadata = PiperVoiceProvider(executable=str(executable)).synthesize(
-        "Hello there.", voice_model=model, output_path=output
+        "Hello there.", voice_model=model, output_path=output, speaking_rate=1.25
     )
 
     assert output.is_file()
@@ -53,6 +55,21 @@ def test_piper_provider_runs_cli_and_validates_wav_output(tmp_path: Path) -> Non
     assert metadata["duration_seconds"] == 0.1
     assert metadata["sample_rate"] == 16000
     assert metadata["channels"] == 1
+    assert metadata["speaking_rate"] == 1.25
+    assert metadata["length_scale"] == 0.8
+    assert output.with_suffix(".rate").read_text(encoding="utf-8") == "0.8000"
+
+
+def test_piper_provider_rejects_out_of_range_speaking_rate(tmp_path: Path) -> None:
+    model = tmp_path / "voice.onnx"
+    model.write_bytes(b"model")
+    Path(f"{model}.json").write_text("{}", encoding="utf-8")
+    executable = make_fake_piper(tmp_path)
+
+    with pytest.raises(ValueError, match="Speaking rate"):
+        PiperVoiceProvider(executable=str(executable)).synthesize(
+            "Hello.", voice_model=model, output_path=tmp_path / "invalid.wav", speaking_rate=1.5
+        )
 
 
 def test_piper_provider_rejects_invalid_audio_output(tmp_path: Path) -> None:
