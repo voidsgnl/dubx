@@ -79,6 +79,7 @@ async def test_generates_one_audio_artifact_per_translation_segment(
     voice_root.mkdir()
     for voice in ("fr_FR-siwis-medium", "fr_FR-upmc-medium"):
         (voice_root / f"{voice}.onnx").write_bytes(b"model")
+        (voice_root / f"{voice}.onnx.json").write_text("{}", encoding="utf-8")
     monkeypatch.setenv("DUBX_PIPER_VOICES", str(voice_root))
     monkeypatch.setattr(service, "_get_provider", lambda: FakeVoiceProvider())
     media_id, translation_id = make_translation(tmp_path)
