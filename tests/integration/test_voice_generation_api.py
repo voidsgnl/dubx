@@ -68,12 +68,17 @@ def test_voice_generation_api_creates_per_segment_artifacts(
     monkeypatch.setattr(service, "_get_provider", lambda: FakeProvider())
     response = TestClient(app).post(
         f"/api/v1/media/{media_id}/translations/{translation_id}/voices",
-        json={"assignments": [{"speaker_id": "speaker_001", "voice_id": "voice-a"}]},
+        json={
+            "assignments": [{"speaker_id": "speaker_001", "voice_id": "voice-a"}],
+            "pronunciation_overrides": {"Bonjour": "bon-ZHOOR"},
+        },
     )
 
     assert response.status_code == 201
     body = response.json()
     assert body["segments"][0]["voice_id"] == "voice-a"
+    assert body["segments"][0]["synthesis_text"] == "bon-ZHOOR."
+    assert body["pronunciation_overrides"] == {"Bonjour": "bon-ZHOOR"}
     assert Path(body["artifact_directory"], body["segments"][0]["audio_file"]).is_file()
 
     listing = TestClient(app).get(f"/api/v1/media/{media_id}/voices")
