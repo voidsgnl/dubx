@@ -51,12 +51,12 @@ def _voice_model(voice_id: str) -> Path:
 
 def _apply_pronunciation(text: str, overrides: dict[str, str]) -> str:
     """Apply literal pronunciation substitutions, longest phrase first."""
-    result = text
-    for source, pronunciation in sorted(
-        overrides.items(), key=lambda item: len(item[0]), reverse=True
-    ):
-        result = re.sub(re.escape(source), lambda _: pronunciation, result, flags=re.IGNORECASE)
-    return result
+    if not overrides:
+        return text
+    pronunciations = {source.casefold(): value for source, value in overrides.items()}
+    alternatives = sorted(overrides, key=len, reverse=True)
+    pattern = re.compile("|".join(re.escape(item) for item in alternatives), re.IGNORECASE)
+    return pattern.sub(lambda match: pronunciations[match.group(0).casefold()], text)
 
 
 def _voice_dir(media_id: str) -> Path:
@@ -77,6 +77,9 @@ async def generate_translation_voices(
         translation = get_translation(media_id, translation_id)
     except TranslationError as exc:
         raise VoiceGenerationError(str(exc), exc.status_code) from exc
+
+    if not translation["segments"]:
+        raise VoiceGenerationError("The selected translation contains no dialogue segments.", 422)
 
     assignments = {item.speaker_id: item.voice_id for item in request.assignments}
     if len(assignments) != len(request.assignments):
@@ -194,6 +197,20 @@ async def generate_translation_voices(
         "artifact_directory": str(destination),
         "status": "voice_generated",
     }
+
+
+
+def list_available_voices() -> list[dict[str, str]]:
+    """List configured Piper voices without exposing model filesystem paths."""
+    root = _voice_root()
+    if not root.is_dir():
+        return []
+    voices = []
+    for model in sorted(root.glob("*.onnx")):
+        config = Path(f"{model}.json")
+        if model.is_file() and config.is_file():
+            voices.append({"voice_id": model.stem})
+    return voices
 
 
 def get_voice_revision(media_id: str, revision_id: str) -> dict[str, object]:
