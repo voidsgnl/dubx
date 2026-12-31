@@ -16,6 +16,7 @@ AI-powered movie dubbing and localization studio. DUBX is being built as a modul
 - Run local speaker diarization and assign per-revision speaker IDs using temporal overlap (runtime verification pending).
 - Translate transcript segments locally through Argos Translate while preserving source timestamps and speaker assignments.
 - Save translation results as immutable revisions and edit translated text without changing source alignment.
+- Assess translated dialogue against a configurable character budget and optionally generate shorter alternatives with a local Ollama model, saving accepted adaptations as child revisions.
 
 ## Planned pipeline
 
@@ -52,6 +53,14 @@ The first transcription run downloads the configured Faster-Whisper model. Defau
 
 Install Argos language packages for each source/target language pair you intend to use. The provider expects ISO language codes such as `en`, `fr`, and `es`; it does not download language packages automatically.
 
+For automatic dialogue adaptation, install and start [Ollama](https://ollama.com), then pull a local model:
+
+```bash
+ollama pull qwen2.5:3b
+```
+
+Configure `DUBX_OLLAMA_URL` (default: `http://127.0.0.1:11434`) and `DUBX_OLLAMA_MODEL` (default: `qwen2.5:3b`) if needed. The model is optional; translation and manual review continue to work without Ollama.
+
 Start the API:
 
 ```bash
@@ -72,7 +81,8 @@ The API listens on `http://127.0.0.1:8000` by default. Interactive API documenta
 - `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/diarize` — run speaker diarization and save speaker assignments as a new immutable transcript revision. Requires the `diarization` extra and an accepted pyannote model with `HF_TOKEN` configured. Speaker IDs are assigned in first-appearance order within that diarization run.
 - `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/translations` — translate a transcript using JSON `{"target_language":"fr"}`. Requires the `translation` extra and an installed Argos language route. Timestamps, source text, segment order, and speaker IDs are retained.
 - `GET /api/v1/media/{media_id}/translations` and `GET /api/v1/media/{media_id}/translations/{translation_id}` — list and retrieve immutable translation revisions.
-- `GET /api/v1/media/{media_id}/translations/{translation_id}/fit?max_characters_per_second=17` — compare each translated segment with a caller-selected character budget for its existing dialogue window. Over-budget segments include a suggested character limit; edit them through the revision endpoint. This is a review aid, not an automatic rewrite or a language-specific speaking-rate estimate.
+- `GET /api/v1/media/{media_id}/translations/{translation_id}/fit?max_characters_per_second=17` — compare each translated segment with a caller-selected character budget for its existing dialogue window. This is a configurable review aid, not a language-specific speaking-rate estimate.
+- `POST /api/v1/media/{media_id}/translations/{translation_id}/adapt` — ask the optional local Ollama model to shorten over-budget lines. JSON body: `{"max_characters_per_second":17,"context":"Two friends arguing in a kitchen"}`. The endpoint preserves source text, timestamps, segment order, and speaker IDs, then saves successful suggestions as a new immutable child revision. If any generated line still exceeds its budget, the request fails without saving a partial revision.
 - `POST /api/v1/media/{media_id}/translations/{translation_id}/revisions` — submit a full replacement `segments` list to edit translated dialogue. Source text, timestamps, speaker assignments, and segment alignment are server-validated and cannot be changed.
 
 Imported media is stored under `data/projects/` by default. Set `DUBX_MEDIA_ROOT` to use another local directory.
