@@ -2,7 +2,7 @@
 
 AI-powered movie dubbing and localization studio. DUBX is being built as a modular media-processing pipeline for transcription, translation, voice generation, lip synchronization, and final audio/video rendering.
 
-> **Status:** early development. Source-video ingestion, FFmpeg audio preparation, and the first local speech-transcription workflow are implemented. Speaker diarization, translation, voice generation, and final dubbing are still in development.
+> **Status:** early development. Source-video ingestion, FFmpeg audio preparation, local speech transcription, and a local speaker-diarization path are implemented. Translation, voice generation, and final dubbing are still in development.
 
 ## Current capability
 
@@ -13,6 +13,7 @@ AI-powered movie dubbing and localization studio. DUBX is being built as a modul
 - Extract mono, 16 kHz PCM WAV audio from imported videos for speech processing.
 - Transcribe prepared audio locally with Faster-Whisper, returning timestamped segments and detected language.
 - Save each transcription as a separate JSON artifact so a later run does not overwrite an earlier transcript.
+- Run local speaker diarization and assign stable, per-transcript speaker IDs using temporal overlap.
 
 ## Planned pipeline
 
@@ -36,14 +37,16 @@ bash scripts/bootstrap.sh
 Install the optional local speech-recognition engine:
 
 ```bash
-uv sync --extra speech --group dev
+uv sync --extra speech --extra diarization --group dev
 ```
 
-The first transcription run downloads the configured Faster-Whisper model. Defaults are `small`, CPU, and `int8`. Configure these with:
+The first transcription run downloads the configured Faster-Whisper model. Defaults are `small`, CPU, and `int8`. Speaker diarization uses pyannote.audio and downloads its model on first use. Configure these with:
 
 - `DUBX_WHISPER_MODEL` — model size/name (default: `small`).
 - `DUBX_WHISPER_DEVICE` — `cpu` or a supported accelerator (default: `cpu`).
 - `DUBX_WHISPER_COMPUTE_TYPE` — compute precision (default: `int8`).
+- `DUBX_DIARIZATION_MODEL` — Hugging Face pyannote model (default: `pyannote/speaker-diarization-community-1`).
+- `HF_TOKEN` — Hugging Face access token; accept the model's access conditions before use.
 
 Start the API:
 
@@ -62,6 +65,7 @@ The API listens on `http://127.0.0.1:8000` by default. Interactive API documenta
 - `GET /api/v1/media/{media_id}/transcripts` — list transcript revision summaries, oldest first.
 - `GET /api/v1/media/{media_id}/transcripts/{transcript_id}` — retrieve one transcript revision.
 - `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/revisions` — submit a full replacement segment list and save it as a new immutable revision. Segments must be ordered by start time and fit within the source audio duration (with a small rounding tolerance). Confidence is retained only for segments whose timing and text are unchanged.
+- `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/diarize` — run speaker diarization and save speaker assignments as a new immutable transcript revision. Requires the `diarization` extra and an accepted pyannote model with `HF_TOKEN` configured. Speaker IDs are assigned in first-appearance order within that diarization run.
 
 Imported media is stored under `data/projects/` by default. Set `DUBX_MEDIA_ROOT` to use another local directory.
 
