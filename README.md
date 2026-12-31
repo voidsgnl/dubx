@@ -89,6 +89,7 @@ The API listens on `http://127.0.0.1:8000` by default. Interactive API documenta
 - `POST /api/v1/media/{media_id}/translations/{translation_id}/revisions` — submit a full replacement `segments` list to edit translated dialogue. Source text, timestamps, speaker assignments, and segment alignment are server-validated and cannot be changed.
 - `POST /api/v1/media/{media_id}/translations/{translation_id}/voices` — generate one WAV per translated segment. Example body: `{"assignments":[{"speaker_id":"speaker_001","voice_id":"en_US-lessac-medium"}],"default_voice_id":"en_US-lessac-medium"}`. Every referenced voice must have a local Piper `.onnx` model and `.onnx.json` sidecar. Speaker assignments are checked against the source translation. Each run creates a new immutable artifact directory under `artifacts/voice/{voice_revision_id}/` with a manifest and segment WAV files.
 - `GET /api/v1/media/{media_id}/voices` and `GET /api/v1/media/{media_id}/voices/{revision_id}` — list and retrieve generated voice revisions and their segment metadata.
+- `POST /api/v1/media/{media_id}/voices/{revision_id}/segments/{segment_index}/regenerate` — regenerate one WAV, optionally with a different `voice_id` (`{"voice_id":"en_US-lessac-medium"}`). This creates a child voice revision and copies the other segment audio unchanged; the original revision is retained.
 
 Imported media is stored under `data/projects/` by default. Set `DUBX_MEDIA_ROOT` to use another local directory.
 
