@@ -44,11 +44,7 @@ The host writes one JSON object to worker stdin:
 ```
 
 Paths are absolute. The source video and generated dialogue audio are read-only.
-The output path is new and must not already exist. The worker is responsible for
-preparing the requested time window, running the pinned MuseTalk 1.5 inference
-entry point, selecting only the reviewed face track when supplied, and muxing
-the supplied dubbed dialogue audio into the result. It must not substitute the
-original source dialogue.
+The output path is new and must not already exist. The worker is responsible for preparing the requested time window, running the pinned MuseTalk 1.5 inference entry point, selecting only the reviewed face track when supplied, and muxing the supplied dubbed dialogue audio into the result. It must not substitute the original source dialogue. The upstream normal inference script does not currently accept DUBX face-track IDs; a maintained adapter/patch must implement this contract before the worker may report synchronization. Until deterministic association exists, ambiguous multi-face scenes must be returned as skipped.
 
 ## Response
 
@@ -94,7 +90,10 @@ by the worker is removed.
 ## Scope and current limitations
 
 This is a versioned process boundary and host-side adapter, not the MuseTalk
-worker implementation itself. The worker must still be built against a pinned
+worker implementation itself. The initial upstream source is pinned to
+`TMElyralab/MuseTalk@69963839c0cdb66f63a6530c98a329dc3015138b`; see
+`docs/musetalk-integration-assessment.md` for the source-level compatibility
+review and required adapter changes. The worker must still be built against a pinned
 upstream revision, with model files provisioned separately and their licenses
 recorded. Face detection/tracking and automatic speaker-to-face association
 are not implemented by this host adapter. The current Intel HD 620 development

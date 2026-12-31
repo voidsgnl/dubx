@@ -155,7 +155,7 @@ Improve the expressive quality and fit of generated dialogue.
 Align visible mouth movement with the generated dialogue.
 
 - [x] Define shared segment-level lip-sync input/result contracts and a provider protocol. The contract carries source timing, speaker identity, optional reviewed face-track selection, confidence, warnings, and an explicit synchronized/skipped outcome.
-- [x] Evaluate suitable implementations and document the initial backend decision (MuseTalk 1.5 selected as the first integration candidate; GPU deployment and dataset/third-party licensing checks remain prerequisites).
+- [x] Evaluate suitable implementations and pin the initial backend source revision (`TMElyralab/MuseTalk@69963839c0cdb66f63a6530c98a329dc3015138b`; model weights and third-party assets remain separately provisioned).
 - [x] Add a persisted per-project lip-sync setting, defaulting to off, with API read/update endpoints.
 - [ ] Associate detected faces with speakers where possible.
 - [~] Define a versioned isolated worker protocol and host-side subprocess adapter (implemented; tests authored but execution verification remains pending).
@@ -163,9 +163,9 @@ Align visible mouth movement with the generated dialogue.
 - [ ] Handle scenes with multiple visible speakers, off-screen dialogue, and uncertain face matches.
 - [ ] Provide a way to review synchronization before final rendering.
 
-**Project mode setting:** `GET /api/v1/media/{media_id}/settings/dubbing` reads the project's `lip_sync_enabled` flag; `PUT` updates it. The default is `false` (standard dubbing), and the value is atomically persisted under `settings/dubbing.json` inside that media project's directory. This is a project-level choice and does not yet execute either final render path; orchestration and rendering are still outstanding.
+**Project mode setting:** `GET /api/v1/media/{media_id}/settings/dubbing` reads the project's `lip_sync_enabled` flag; `PUT` updates it. The default is `false` (standard dubbing), and the value is atomically persisted under `settings/dubbing.json` inside that media project's directory. Standard rendering is implemented when the flag is false. When true, rendering returns HTTP 501 until the real synchronized-video path is available.
 
-**Current implementation:** `core/lipsync.py` defines validated segment inputs and explicit results. `engines/lipsync/provider.py` defines the provider boundary. `engines/lipsync/worker.py` implements a host-side `MuseTalkWorkerProvider` that invokes a separately provisioned worker using a versioned JSON-over-stdin protocol, validates input streams and segment bounds with FFprobe, applies a timeout, and validates synchronized output (exactly one video and one dubbed audio stream, with plausible duration). The worker command is trusted server-side configuration and is never accepted from a request. Contract documentation is in `docs/lipsync-worker-protocol.md`. Unit tests have been authored but not executed in this environment. The actual MuseTalk worker, CUDA inference, face detection/tracking, API endpoint, and end-to-end video generation are still outstanding; the current Intel HD 620 laptop cannot run the selected CUDA-based inference path.
+**Current implementation:** `core/lipsync.py` defines validated segment inputs and explicit results. `engines/lipsync/provider.py` defines the provider boundary. `engines/lipsync/worker.py` implements a host-side `MuseTalkWorkerProvider` that invokes a separately provisioned worker using a versioned JSON-over-stdin protocol, validates input streams and segment bounds with FFprobe, applies a timeout, and validates synchronized output (exactly one video and one dubbed audio stream, with plausible duration). The worker command is trusted server-side configuration and is never accepted from a request. Contract documentation is in `docs/lipsync-worker-protocol.md`. Unit tests have been authored but not executed in this environment. The actual MuseTalk worker, CUDA inference, face detection/tracking, API endpoint, and end-to-end video generation are still outstanding; the current Intel HD 620 laptop cannot run the selected CUDA-based inference path. Upstream integration assessment is recorded in `docs/musetalk-integration-assessment.md`. The pinned upstream normal inference script loads its own face/pose preprocessing and selects the first pose keypoint set (`keypoints[0]`); it does not accept DUBX's reviewed `face_track_id`. It also shells out to FFmpeg internally and handles per-task exceptions without consistently returning a failing process exit code. Therefore, the upstream script cannot safely be wrapped as-is for DUBX's worker protocol. The worker must first gain deterministic face selection, safe subprocess handling, and reliable output/error signaling; multi-face scenes must be explicitly skipped until association is implemented.
 
 **Completion criteria:** Supported scenes can be synchronized and previewed, with unsupported scenes handled gracefully.
 
@@ -234,7 +234,7 @@ Improve scale, language coverage, extensibility, and reliability.
 
 **Continue Phase 8: Lip synchronization.**
 
-The shared segment contracts, initial backend evaluation, and host-side worker invocation/configuration boundary are in place. The adapter is ready to communicate with a separately provisioned worker, but the actual MuseTalk worker still needs to be implemented against a pinned upstream revision in a supported GPU environment. Next, implement that worker and validate face selection, output duration, dubbed-audio muxing, and multi-face scenes with real media. Separately, run the outstanding speech, diarization, translation, and Piper tests on a configured machine before treating those paths as runtime-verified.
+The shared segment contracts, initial backend evaluation, and host-side worker invocation/configuration boundary are in place. The adapter is ready to communicate with a separately provisioned worker, but the actual MuseTalk worker still needs to be implemented against a pinned upstream revision in a supported GPU environment. Next, implement a DUBX-maintained MuseTalk inference adapter against the pinned revision. It must add deterministic reviewed-face selection, reject ambiguous multi-face scenes, replace upstream shell-based FFmpeg calls with argument-safe subprocesses, and propagate failures reliably before connecting the worker to the host protocol. Separately, run the outstanding speech, diarization, translation, and Piper tests on a configured machine before treating those paths as runtime-verified.
 
 ## 5. Architecture direction
 
@@ -282,9 +282,9 @@ A milestone is complete when:
 | Translation | Local Argos provider, aligned segment translation, immutable revisions, edit API, and configurable fit review implemented; runtime verification, language-pair evaluation, and concise alternatives pending |
 | Voice generation | Local Piper provider, voice catalog, per-speaker assignments, pronunciation overrides, per-segment WAV artifacts, audio preview, immutable manifests, single-segment regeneration, delivery metadata, and timing assessment implemented; runtime verification pending |
 | Emotion, delivery, and timing | Piper speaking-rate control, duration assessment, and conservative FFmpeg single-segment timing fit implemented; expressive emotion synthesis and interactive timeline editing remain outstanding |
-| Lip synchronization | Shared contracts, host-side worker protocol and subprocess adapter implemented (runtime tests pending); MuseTalk 1.5 selected; actual GPU worker and face tracking remain outstanding |
-| Audio mixing | Not started |
-| Final rendering | Not started |
+| Lip synchronization | Shared contracts, host-side worker adapter, and pinned MuseTalk source assessment implemented; concrete GPU worker, face association, API orchestration, and synchronized rendering remain outstanding |
+| Audio mixing | Implemented; automatic dialogue/music/effects stem separation and section-only re-rendering remain outstanding |
+| Final rendering | Standard H.264/AAC export implemented; async jobs and lip-synced rendering remain outstanding |
 | Studio UI | Not started |
 
 > Keep this snapshot synchronized with the actual code. A planned feature should only be marked implemented after it exists and has been verified.
