@@ -116,7 +116,7 @@ Translate dialogue while keeping it suitable for the original scene and timing.
 - [x] Add API endpoints to list, retrieve, and edit translation revisions.
 - [~] Establish initial local language-package support through Argos Translate; language-pair installation and quality evaluation remain outstanding.
 
-**Current implementation:** The `translation` optional extra installs Argos Translate. The adapter uses locally installed language routes and exposes a provider-independent interface. `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/translations` creates an immutable translation revision under `artifacts/translations/`. Each translated segment retains its source segment index, timestamps, source text, and speaker ID. Translation revisions can be listed, retrieved, and edited through child revisions; source alignment and speaker metadata are validated and remain unchanged. The fit endpoint reports a caller-configured character budget for each segment's fixed time window and flags text that exceeds it. It does not generate alternative wording. Runtime tests and language-quality evaluation are still pending.
+**Current implementation:** The `translation` optional extra installs Argos Translate. The adapter uses locally installed language routes and exposes a provider-independent interface. `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/translations` creates an immutable translation revision under `artifacts/translations/`. Each translated segment retains its source segment index, timestamps, source text, and speaker ID. Translation revisions can be listed, retrieved, and edited through child revisions; source alignment and speaker metadata are validated and remain unchanged. The fit endpoint reports a caller-configured character budget for each segment's fixed time window. The optional Ollama adaptation endpoint can generate concise alternatives and saves them as immutable child revisions after validating the configured character budget. Runtime tests and language-quality evaluation are still pending.
 
 **Completion criteria:** A user can review and edit translated dialogue while preserving its connection to the source transcript, and adapt the wording to fit the scene's available speaking time.
 
@@ -268,7 +268,7 @@ A milestone is complete when:
 | Transcription and transcript review | Local provider, revision listing/retrieval/edit API implemented; verification pending |
 | Speaker diarization | Local pyannote adapter, overlap assignment, and API revision flow implemented; verification pending |
 | Translation | Local Argos provider, aligned segment translation, immutable revisions, edit API, and configurable fit review implemented; runtime verification, language-pair evaluation, and concise alternatives pending |
-| Voice generation | Not started |
+| Voice generation | Local Piper provider, per-speaker voice assignments, per-segment WAV artifacts, immutable manifests, and single-segment regeneration implemented; runtime verification pending |
 | Lip synchronization | Not started |
 | Audio mixing | Not started |
 | Final rendering | Not started |
