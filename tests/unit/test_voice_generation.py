@@ -128,7 +128,7 @@ async def test_missing_voice_model_is_reported_without_creating_revision(
     request = VoiceGenerationRequest(
         default_voice_id="missing-voice"
     )
-    with pytest.raises(service.VoiceGenerationError, match="not found"):
+    with pytest.raises(service.VoiceGenerationError, match="requires a local"):
         await service.generate_translation_voices(media_id, translation_id, request)
     assert not (tmp_path / media_id / "artifacts" / "voice").exists()
 
