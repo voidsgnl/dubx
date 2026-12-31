@@ -16,7 +16,8 @@ htmlcov/
 
 # Runtime data, media and model weights
 data/
-models/
+models/weights/
+models/checkpoints/
 checkpoints/
 *.pt
 *.pth
