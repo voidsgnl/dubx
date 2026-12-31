@@ -10,16 +10,16 @@ AI-powered movie dubbing and localization studio. DUBX is being built as a modul
 - Import supported video files into isolated project directories.
 - Validate uploads and inspect media streams, duration, codecs, and format with FFprobe.
 - Keep imported source media separate from generated artifacts.
+- Extract mono, 16 kHz PCM WAV audio from imported videos for speech processing.
 
 ## Planned pipeline
 
-1. Extract and inspect audio/video with FFmpeg.
-2. Separate dialogue from music and effects.
-3. Transcribe speech and identify speakers.
-4. Translate and adapt dialogue to fit timing.
-5. Generate voices with appropriate speaker authorization.
-6. Synchronize lips.
-7. Mix and export the dubbed result.
+1. Separate dialogue from music and effects.
+2. Transcribe speech and identify speakers.
+3. Translate and adapt dialogue to fit timing.
+4. Generate voices with appropriate speaker authorization.
+5. Synchronize lips.
+6. Mix and export the dubbed result.
 
 ## Development setup
 
@@ -36,6 +36,7 @@ The API listens on `http://127.0.0.1:8000` by default. Interactive API documenta
 
 - `GET /api/v1/health` — service health.
 - `POST /api/v1/media/import` — multipart upload using the `file` field. Supported formats: MP4, MKV, MOV, WebM, M4V, and AVI. Maximum upload size: 2 GiB.
+- `POST /api/v1/media/{media_id}/audio` — extract the first audio stream to `artifacts/audio/speech.wav` in the asset's project and return its metadata. Running it again replaces only that file. Errors: 400 invalid identifier, 404 unknown media, 422 no audio or failed extraction, 503 FFmpeg unavailable, 504 timeout.
 
 Imported media is stored under `data/projects/` by default. Set `DUBX_MEDIA_ROOT` to use another local directory.
 

@@ -27,15 +27,19 @@ def _media_root() -> Path:
 async def _probe_media(path: Path) -> dict[str, Any]:
     executable = shutil.which("ffprobe")
     if executable is None:
-        raise MediaImportError("FFprobe is required. Install FFmpeg and ensure ffprobe is on PATH.", 503)
+        raise MediaImportError(
+            "FFprobe is required. Install FFmpeg and ensure ffprobe is on PATH.", 503
+        )
 
     try:
         process = await asyncio.create_subprocess_exec(
             executable,
-            "-v", "error",
+            "-v",
+            "error",
             "-show_entries",
             "format=duration,format_name,size:stream=index,codec_type,codec_name,width,height,avg_frame_rate,sample_rate,channels",
-            "-of", "json",
+            "-of",
+            "json",
             str(path),
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
@@ -43,7 +47,7 @@ async def _probe_media(path: Path) -> dict[str, Any]:
         stdout, stderr = await asyncio.wait_for(
             process.communicate(), timeout=FFPROBE_TIMEOUT_SECONDS
         )
-    except asyncio.TimeoutError as exc:
+    except TimeoutError as exc:
         process.kill()
         await process.communicate()
         raise MediaImportError("Media inspection timed out.", 422) from exc
@@ -52,7 +56,9 @@ async def _probe_media(path: Path) -> dict[str, Any]:
 
     if process.returncode != 0:
         reason = stderr.decode("utf-8", errors="replace").strip()
-        raise MediaImportError(f"FFprobe could not read this media file: {reason or 'unknown error'}", 422)
+        raise MediaImportError(
+            f"FFprobe could not read this media file: {reason or 'unknown error'}", 422
+        )
 
     try:
         metadata = json.loads(stdout)

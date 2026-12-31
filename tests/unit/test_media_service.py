@@ -47,7 +47,9 @@ async def test_rejects_oversized_upload(tmp_path: Path, monkeypatch: pytest.Monk
 
 
 @pytest.mark.asyncio
-async def test_imports_and_returns_probe_metadata(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_imports_and_returns_probe_metadata(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
 
     async def fake_probe(path: Path) -> dict[str, object]:

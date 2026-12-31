@@ -4,7 +4,7 @@
 >
 > **Tagline:** Every voice. Every language. Every story.
 >
-> **Project status:** Early development. The media-import API is implemented; the next milestone is audio extraction and preparation.
+> **Project status:** Early development. The media-import API is implemented; audio extraction is implemented; the next milestone is speech recognition.
 
 This document is the working development plan for DUBX. It records the intended build order, deliverables, and completion criteria. Update the checkboxes as features are implemented and verified.
 
@@ -69,6 +69,7 @@ Allow users to import source videos and inspect their technical properties.
 **Current API:**
 - `GET /api/v1/health`
 - `POST /api/v1/media/import`
+- `POST /api/v1/media/{media_id}/audio`
 
 **Completion criteria:** A user can import a valid video, retrieve its project/asset information, and reliably manage the imported source without modifying it.
 
@@ -76,13 +77,13 @@ Allow users to import source videos and inspect their technical properties.
 
 Extract the source audio and prepare a consistent input for speech-processing engines.
 
-- [ ] Extract audio from an imported video using FFmpeg.
-- [ ] Preserve the original video and source audio.
-- [ ] Produce a standardized speech-processing WAV artifact (initial target: mono, 16 kHz, PCM).
-- [ ] Inspect extracted audio metadata: duration, sample rate, channels, codec, and file size.
-- [ ] Detect videos with no usable audio stream and return a clear error.
-- [ ] Make extraction repeatable without accidentally overwriting unrelated artifacts.
-- [ ] Add unit and API tests for success and failure paths.
+- [x] Extract audio from an imported video using FFmpeg.
+- [x] Preserve the original video and source audio.
+- [x] Produce a standardized speech-processing WAV artifact (initial target: mono, 16 kHz, PCM).
+- [x] Inspect extracted audio metadata: duration, sample rate, channels, codec, and file size.
+- [x] Detect videos with no usable audio stream and return a clear error.
+- [x] Make extraction repeatable without accidentally overwriting unrelated artifacts.
+- [x] Add unit and API tests for success and failure paths.
 
 **Completion criteria:** An imported video can produce a verified, standardized audio artifact stored in its project, with metadata returned by the API.
 
@@ -215,20 +216,9 @@ Improve scale, language coverage, extensibility, and reliability.
 
 ## 4. Immediate next milestone
 
-**Phase 3: Audio extraction and preparation.**
+**Phase 4: Speech recognition and speaker detection.**
 
-The next implementation should:
-
-1. Resolve an imported media asset by its project/media identifier.
-2. Verify that the source exists inside the configured media root.
-3. Inspect the source for an audio stream.
-4. Extract audio using FFmpeg into a separate project artifact directory.
-5. Normalize the output to mono, 16 kHz PCM WAV for the initial speech pipeline.
-6. Inspect and return the generated artifact's metadata.
-7. Handle missing FFmpeg, missing audio, invalid identifiers, timeouts, and failed extraction cleanly.
-8. Add tests for the service and API route.
-
-This milestone should be completed before starting transcription.
+Start by defining the speech-recognition provider interface and the transcript segment model (with the outstanding Phase 1 contracts), then integrate a first transcription engine that reads `artifacts/audio/speech.wav`.
 
 ## 5. Architecture direction
 
@@ -270,8 +260,8 @@ A milestone is complete when:
 | Video import endpoint | Implemented |
 | Upload validation and storage | Implemented |
 | FFprobe media inspection | Implemented |
-| Audio extraction | Next |
-| Transcription | Not started |
+| Audio extraction | Implemented |
+| Transcription | Next |
 | Speaker diarization | Not started |
 | Translation | Not started |
 | Voice generation | Not started |
