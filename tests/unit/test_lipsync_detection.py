@@ -5,8 +5,10 @@ import pytest
 from engines.lipsync.detection import (
     FaceDetectorUnavailable,
     YuNetFaceDetector,
+    analyze_frame_sequence,
     detect_frame_sequence,
 )
+from engines.lipsync.tracking import FaceDetection
 
 
 class FakeFrame:
@@ -40,21 +42,41 @@ class FakeCV2:
     FaceDetectorYN = FakeFaceDetectorYN
 
 
+class SequenceDetector:
+    def __init__(self):
+        self.index = 0
+
+    def detect(self, frame):
+        center = 200 + self.index * 5
+        self.index += 1
+        return [FaceDetection(center - 40, 100, center + 40, 220, 0.95)]
+
+
 def _model_file(tmp_path: Path) -> Path:
     model = tmp_path / "yunet.onnx"
     model.write_bytes(b"model")
     return model
 
 
+def _fake_cv2_with_rows(rows):
+    class DetectorFactory:
+        @staticmethod
+        def create(**kwargs):
+            return FakeYuNet(rows)
+
+    class CV2:
+        FaceDetectorYN = DetectorFactory
+
+    return CV2
+
+
 def test_yunet_converts_detections_to_frame_pixel_boxes(tmp_path: Path) -> None:
-    FakeFaceDetectorYN.create = classmethod(
-        lambda cls, **kwargs: (
-            setattr(cls, "arguments", kwargs)
-            or setattr(cls, "detector", FakeYuNet([[10, 20, 100, 120, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.95]))
-            or cls.detector
-        )
+    detector = YuNetFaceDetector(
+        _model_file(tmp_path),
+        cv2_module=_fake_cv2_with_rows(
+            [[10, 20, 100, 120, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.95]]
+        ),
     )
-    detector = YuNetFaceDetector(_model_file(tmp_path), cv2_module=FakeCV2)
 
     faces = detector.detect(FakeFrame())
 
@@ -67,10 +89,10 @@ def test_yunet_converts_detections_to_frame_pixel_boxes(tmp_path: Path) -> None:
 
 
 def test_yunet_preserves_frames_with_no_detected_faces(tmp_path: Path) -> None:
-    FakeFaceDetectorYN.create = classmethod(
-        lambda cls, **kwargs: setattr(cls, "detector", FakeYuNet(None)) or cls.detector
+    detector = YuNetFaceDetector(
+        _model_file(tmp_path),
+        cv2_module=_fake_cv2_with_rows(None),
     )
-    detector = YuNetFaceDetector(_model_file(tmp_path), cv2_module=FakeCV2)
 
     assert detect_frame_sequence([FakeFrame(), FakeFrame()], detector) == [[], []]
 
@@ -81,12 +103,40 @@ def test_yunet_rejects_missing_model(tmp_path: Path) -> None:
 
 
 def test_yunet_rejects_invalid_detector_rows(tmp_path: Path) -> None:
-    FakeFaceDetectorYN.create = classmethod(
-        lambda cls, **kwargs: (
-            setattr(cls, "detector", FakeYuNet([[float("nan"), 0, 10, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.9]]))
-            or cls.detector
-        )
+    detector = YuNetFaceDetector(
+        _model_file(tmp_path),
+        cv2_module=_fake_cv2_with_rows(
+            [[float("nan"), 0, 10, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.9]]
+        ),
     )
-    detector = YuNetFaceDetector(_model_file(tmp_path), cv2_module=FakeCV2)
 
     assert detector.detect(FakeFrame()) == []
+
+
+def test_analysis_connects_detection_to_face_tracking() -> None:
+    analysis = analyze_frame_sequence(
+        [FakeFrame(), FakeFrame(), FakeFrame()],
+        SequenceDetector(),
+    )
+
+    assert analysis.frame_size == (640, 480)
+    assert len(analysis.detections_by_frame) == 3
+    assert len(analysis.tracking.tracks) == 1
+    assert analysis.tracking.tracks[0].track_id == "face_track_0001"
+    assert [item.frame_index for item in analysis.tracking.tracks[0].detections] == [
+        0, 1, 2
+    ]
+
+
+def test_analysis_rejects_empty_or_mixed_size_frame_sequences() -> None:
+    with pytest.raises(ValueError, match="At least one"):
+        analyze_frame_sequence([], SequenceDetector())
+
+    class OtherFrame:
+        shape = (720, 1280, 3)
+
+    with pytest.raises(ValueError, match="same dimensions"):
+        analyze_frame_sequence(
+            [FakeFrame(), OtherFrame()],
+            SequenceDetector(),
+        )

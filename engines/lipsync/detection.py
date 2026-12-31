@@ -8,10 +8,15 @@ from __future__ import annotations
 
 import importlib
 import math
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
-from engines.lipsync.tracking import FaceDetection
+from engines.lipsync.tracking import (
+    FaceDetection,
+    FaceTrackingResult,
+    track_faces,
+)
 
 
 class FaceDetectorUnavailable(RuntimeError):
@@ -54,7 +59,6 @@ class YuNetFaceDetector:
                 "install opencv-python-headless>=4.10."
             )
 
-        self._cv2 = cv2_module
         self._detector = cv2_module.FaceDetectorYN.create(
             model=str(model_path),
             config="",
@@ -85,7 +89,8 @@ class YuNetFaceDetector:
                 continue
             x, y, box_width, box_height = (float(value) for value in row[:4])
             confidence = float(row[-1])
-            if not all(math.isfinite(value) for value in (x, y, box_width, box_height, confidence)):
+            values = (x, y, box_width, box_height, confidence)
+            if not all(math.isfinite(value) for value in values):
                 continue
             x1 = min(max(x, 0.0), float(width))
             y1 = min(max(y, 0.0), float(height))
@@ -95,6 +100,54 @@ class YuNetFaceDetector:
                 continue
             detections.append(FaceDetection(x1, y1, x2, y2, confidence))
         return detections
+
+
+@dataclass(frozen=True, slots=True)
+class FaceSequenceAnalysis:
+    """Frame-aligned detections and their run-local tracking result."""
+
+    frame_size: tuple[int, int]
+    detections_by_frame: tuple[tuple[FaceDetection, ...], ...]
+    tracking: FaceTrackingResult
+
+
+def analyze_frame_sequence(
+    frames: Iterable[Any],
+    detector: YuNetFaceDetector,
+    **tracking_options: Any,
+) -> FaceSequenceAnalysis:
+    """Run detection and tracking as one frame-aligned analysis operation."""
+
+    detections_by_frame: list[tuple[FaceDetection, ...]] = []
+    frame_size: tuple[int, int] | None = None
+
+    for frame in frames:
+        shape = getattr(frame, "shape", None)
+        if shape is None or len(shape) < 2:
+            raise ValueError("Every frame must expose height and width.")
+        height, width = int(shape[0]), int(shape[1])
+        if width <= 0 or height <= 0:
+            raise ValueError("Frame dimensions must be positive.")
+        current_size = (width, height)
+        if frame_size is None:
+            frame_size = current_size
+        elif current_size != frame_size:
+            raise ValueError("All frames in a tracking sequence must have the same dimensions.")
+        detections_by_frame.append(tuple(detector.detect(frame)))
+
+    if frame_size is None:
+        raise ValueError("At least one decoded frame is required for face analysis.")
+
+    tracking = track_faces(
+        detections_by_frame,
+        frame_size=frame_size,
+        **tracking_options,
+    )
+    return FaceSequenceAnalysis(
+        frame_size=frame_size,
+        detections_by_frame=tuple(detections_by_frame),
+        tracking=tracking,
+    )
 
 
 def detect_frame_sequence(
