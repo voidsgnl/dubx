@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 
-from core.voice import DeliveryInstruction, VoiceGenerationRequest, VoiceSegmentRegenerationRequest
+from core.voice import VoiceGenerationRequest, VoiceSegmentRegenerationRequest
 from engines.media.audio import AudioExtractionError, _find_source
 from engines.translation.service import TranslationError, get_translation
 from engines.voice.provider import PiperVoiceProvider, VoiceProvider
