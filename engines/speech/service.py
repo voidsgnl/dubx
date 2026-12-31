@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 
-from core.speech import TranscriptResult, TranscriptSegment
+from core.speech import TranscriptResult, TranscriptSegment, TranscriptSpeaker
 from engines.media.audio import AudioExtractionError, _find_source
 from engines.speech.provider import FasterWhisperProvider, SpeechRecognitionProvider
 
@@ -147,7 +147,11 @@ def get_transcript(media_id: str, transcript_id: str) -> dict[str, object]:
 
 
 def revise_transcript(
-    media_id: str, transcript_id: str, segments: list[TranscriptSegment]
+    media_id: str,
+    transcript_id: str,
+    segments: list[TranscriptSegment],
+    *,
+    speakers: list[TranscriptSpeaker] | None = None,
 ) -> dict[str, object]:
     """Save edited segments as a new revision of an existing transcript."""
     project_dir = _project_dir(media_id)
@@ -168,6 +172,9 @@ def revise_transcript(
         for s in segments
     ]
     payload, _ = _save_revision(
-        project_dir, parent.model_copy(update={"segments": edited}), parent_id=transcript_id
+        project_dir, parent.model_copy(
+            update={"segments": edited, "speakers": speakers if speakers is not None else parent.speakers}
+        ),
+        parent_id=transcript_id
     )
     return payload
