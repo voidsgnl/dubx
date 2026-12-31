@@ -170,6 +170,8 @@ async def test_regenerating_one_segment_creates_child_and_preserves_other_audio(
     assert child["parent_voice_revision_id"] == original["voice_revision_id"]
     assert child["segments"][0]["voice_id"] == "voice-b"
     assert child["segments"][1]["voice_id"] == "voice-b"
+    assert child["voice_assignments"]["speaker_001"] == "voice-a"
+    assert child["segment_voice_overrides"]["0"] == "voice-b"
     child_dir = Path(child["artifact_directory"])
     assert (child_dir / "segment_00001.wav").read_bytes() == untouched_before
     assert (original_dir / "segment_00000.wav").is_file()
