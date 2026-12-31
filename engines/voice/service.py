@@ -38,9 +38,12 @@ def _voice_model(voice_id: str) -> Path:
     model = (root / f"{voice_id}.onnx").resolve()
     if not model.is_relative_to(root):
         raise VoiceGenerationError("Invalid voice model path.", 400)
-    if not model.is_file():
+    config = Path(f"{model}.json").resolve()
+    if not config.is_relative_to(root):
+        raise VoiceGenerationError("Invalid Piper voice configuration path.", 400)
+    if not model.is_file() or not config.is_file():
         raise VoiceGenerationError(
-            f"Voice model '{voice_id}' was not found in the configured Piper voice directory.",
+            f"Voice '{voice_id}' requires a local .onnx model and matching .onnx.json configuration.",
             404,
         )
     return model
