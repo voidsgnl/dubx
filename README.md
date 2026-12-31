@@ -2,7 +2,7 @@
 
 AI-powered movie dubbing and localization studio. DUBX is being built as a modular media-processing pipeline for transcription, translation, voice generation, lip synchronization, and final audio/video rendering.
 
-> **Status:** early development. Source-video ingestion, FFmpeg audio preparation, and local speech transcription are implemented. A local speaker-diarization path has been added and is awaiting runtime verification. A local Argos translation adapter and immutable translation review API are now implemented; runtime verification and dialogue adaptation remain in progress.
+> **Status:** early development. Source-video ingestion, FFmpeg audio preparation, local speech transcription, translation review, and the initial local voice-generation path are implemented. Speaker diarization and AI dialogue adaptation have code and tests but still need runtime verification.
 
 ## Current capability
 
@@ -17,6 +17,7 @@ AI-powered movie dubbing and localization studio. DUBX is being built as a modul
 - Translate transcript segments locally through Argos Translate while preserving source timestamps and speaker assignments.
 - Save translation results as immutable revisions and edit translated text without changing source alignment.
 - Assess translated dialogue against a configurable character budget and optionally generate shorter alternatives with a local Ollama model, saving accepted adaptations as child revisions.
+- Generate separate WAV dialogue segments using local Piper voices, with per-speaker voice assignments and immutable generation manifests.
 
 ## Planned pipeline
 
@@ -29,7 +30,7 @@ AI-powered movie dubbing and localization studio. DUBX is being built as a modul
 
 ## Development setup
 
-Requirements: Python 3.11+, FFmpeg (including `ffprobe`), and `uv`.
+Requirements: Python 3.11+, FFmpeg (including `ffprobe`), `uv`, and the Piper CLI for local speech generation.
 
 Install the API and development dependencies:
 
@@ -61,6 +62,8 @@ ollama pull qwen2.5:3b
 
 Configure `DUBX_OLLAMA_URL` (default: `http://127.0.0.1:11434`) and `DUBX_OLLAMA_MODEL` (default: `qwen2.5:3b`) if needed. The model is optional; translation and manual review continue to work without Ollama.
 
+For local voice generation, install the Piper command-line application and download Piper voice model files separately. Place each voice's `.onnx` model and matching `.onnx.json` configuration in `models/voices/piper/`. The voice ID used by the API is the model filename without `.onnx` (for example, `en_US-lessac-medium`). Configure `DUBX_PIPER_VOICES` to use another directory and `DUBX_PIPER_EXECUTABLE` if the Piper executable is not named `piper`. Model weights are not stored in Git.
+
 Start the API:
 
 ```bash
@@ -84,6 +87,8 @@ The API listens on `http://127.0.0.1:8000` by default. Interactive API documenta
 - `GET /api/v1/media/{media_id}/translations/{translation_id}/fit?max_characters_per_second=17` — compare each translated segment with a caller-selected character budget for its existing dialogue window. This is a configurable review aid, not a language-specific speaking-rate estimate.
 - `POST /api/v1/media/{media_id}/translations/{translation_id}/adapt` — ask the optional local Ollama model to shorten over-budget lines. JSON body: `{"max_characters_per_second":17,"context":"Two friends arguing in a kitchen"}`. The endpoint preserves source text, timestamps, segment order, and speaker IDs, then saves successful suggestions as a new immutable child revision. If any generated line still exceeds its budget, the request fails without saving a partial revision.
 - `POST /api/v1/media/{media_id}/translations/{translation_id}/revisions` — submit a full replacement `segments` list to edit translated dialogue. Source text, timestamps, speaker assignments, and segment alignment are server-validated and cannot be changed.
+- `POST /api/v1/media/{media_id}/translations/{translation_id}/voices` — generate one WAV per translated segment. Example body: `{"assignments":[{"speaker_id":"speaker_001","voice_id":"en_US-lessac-medium"}],"default_voice_id":"en_US-lessac-medium"}`. Every referenced voice must have a local Piper `.onnx` model and `.onnx.json` sidecar. Speaker assignments are checked against the source translation. Each run creates a new immutable artifact directory under `artifacts/voice/{voice_revision_id}/` with a manifest and segment WAV files.
+- `GET /api/v1/media/{media_id}/voices` and `GET /api/v1/media/{media_id}/voices/{revision_id}` — list and retrieve generated voice revisions and their segment metadata.
 
 Imported media is stored under `data/projects/` by default. Set `DUBX_MEDIA_ROOT` to use another local directory.
 
