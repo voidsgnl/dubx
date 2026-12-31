@@ -129,7 +129,7 @@ Generate dubbed speech for translated dialogue.
 - [x] Generate audio per dialogue segment through the local Piper CLI adapter.
 - [x] Track generated audio artifacts and their source text in immutable generation manifests.
 - [x] Support regeneration of individual segments as immutable child revisions without rebuilding the entire project.
-- [ ] Add pronunciation and voice configuration controls.
+- [x] Add speaker voice selection and literal pronunciation override controls for TTS input.
 - [ ] Support consent-based voice replication only where explicitly authorized.
 - [ ] Evaluate output quality, latency, and hardware requirements.
 
@@ -222,7 +222,7 @@ Improve scale, language coverage, extensibility, and reliability.
 
 **Continue Phase 6: Voice generation.**
 
-The initial Piper integration assigns configured local voices to speakers and writes one WAV artifact per translated segment. Generated outputs are grouped into immutable revision directories with a manifest. Individual segments can be regenerated, optionally with a different voice, into a child revision while preserving all other segment files. Next, add pronunciation controls, run the voice-generation tests, and validate real output using installed Piper voice models. Timing, emotion, and pacing remain in Phase 7.
+The initial Piper integration assigns configured local voices to speakers and writes one WAV artifact per translated segment. Generated outputs are grouped into immutable revision directories with a manifest. Individual segments can be regenerated, optionally with a different voice, into a child revision while preserving all other segment files. Next, run the voice-generation tests and validate real output using installed Piper voice models. The API now supports speaker voice assignment, literal pronunciation substitutions, WAV preview, and immutable single-segment regeneration. Timing, emotion, and pacing remain in Phase 7.
 
 ## 5. Architecture direction
 
@@ -268,7 +268,7 @@ A milestone is complete when:
 | Transcription and transcript review | Local provider, revision listing/retrieval/edit API implemented; verification pending |
 | Speaker diarization | Local pyannote adapter, overlap assignment, and API revision flow implemented; verification pending |
 | Translation | Local Argos provider, aligned segment translation, immutable revisions, edit API, and configurable fit review implemented; runtime verification, language-pair evaluation, and concise alternatives pending |
-| Voice generation | Local Piper provider, per-speaker voice assignments, per-segment WAV artifacts, immutable manifests, and single-segment regeneration implemented; runtime verification pending |
+| Voice generation | Local Piper provider, per-speaker voice assignments, pronunciation overrides, per-segment WAV artifacts, audio preview, immutable manifests, and single-segment regeneration implemented; runtime verification pending |
 | Lip synchronization | Not started |
 | Audio mixing | Not started |
 | Final rendering | Not started |
