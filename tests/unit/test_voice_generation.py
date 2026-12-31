@@ -251,7 +251,7 @@ async def test_timing_fit_creates_child_revision_and_preserves_parent(
         audio.setnchannels(1)
         audio.setsampwidth(2)
         audio.setframerate(16000)
-        audio.writeframes(b"\\x00\\x00" * 19200)
+        audio.writeframes(b"\x00\x00" * 19200)
     untouched = (parent_dir / "segment_00001.wav").read_bytes()
 
     def fake_ffmpeg(command, **kwargs):
@@ -260,7 +260,7 @@ async def test_timing_fit_creates_child_revision_and_preserves_parent(
             audio.setnchannels(1)
             audio.setsampwidth(2)
             audio.setframerate(16000)
-            audio.writeframes(b"\\x00\\x00" * 16000)
+            audio.writeframes(b"\x00\x00" * 16000)
         class Result:
             returncode = 0
             stderr = ""
