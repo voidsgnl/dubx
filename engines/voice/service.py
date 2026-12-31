@@ -191,7 +191,7 @@ async def generate_translation_voices(
             json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
         )
         temporary.replace(destination)
-    except Exception:
+    except BaseException:
         shutil.rmtree(temporary, ignore_errors=True)
         raise
 
@@ -238,8 +238,10 @@ def get_voice_revision(media_id: str, revision_id: str) -> dict[str, object]:
         raise VoiceGenerationError("Voice revision not found.", 404)
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, TypeError) as exc:
         raise VoiceGenerationError("Stored voice revision is unreadable.", 500) from exc
+    if not isinstance(manifest, dict) or manifest.get("media_id") != media_id:
+        raise VoiceGenerationError("Stored voice revision metadata is invalid.", 500)
     return {**manifest, "artifact_directory": str(manifest_path.parent)}
 
 
@@ -331,6 +333,9 @@ async def regenerate_voice_segment(
         raise VoiceGenerationError(
             f"Voice regeneration failed for segment {segment_index}: {exc}", 422
         ) from exc
+    except BaseException:
+        shutil.rmtree(temporary, ignore_errors=True)
+        raise
 
     return {
         **manifest,
