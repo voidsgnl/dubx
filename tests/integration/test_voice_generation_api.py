@@ -79,3 +79,10 @@ def test_voice_generation_api_creates_per_segment_artifacts(
     listing = TestClient(app).get(f"/api/v1/media/{media_id}/voices")
     assert listing.status_code == 200
     assert listing.json()[0]["voice_revision_id"] == body["voice_revision_id"]
+
+    preview = TestClient(app).get(
+        f"/api/v1/media/{media_id}/voices/{body['voice_revision_id']}/segments/0/audio"
+    )
+    assert preview.status_code == 200
+    assert preview.headers["content-type"] == "audio/wav"
+    assert len(preview.content) > 44
