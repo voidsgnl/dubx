@@ -61,7 +61,7 @@ async def test_adaptation_saves_only_over_budget_lines_as_child_revision(
             assert target_language == "fr"
             assert max_characters == 10
             assert context == "Two friends speaking"
-            return "Je sais pas."
+            return "Sais pas."
 
     monkeypatch.setattr(service, "_get_adaptation_provider", lambda: FakeAdapter())
     result = await service.adapt_dialogue(
@@ -70,7 +70,7 @@ async def test_adaptation_saves_only_over_budget_lines_as_child_revision(
 
     assert result["parent_id"] == translation_id
     assert result["adaptation_provider"] == "fake-adapter"
-    assert result["segments"][0]["translated_text"] == "Je sais pas."
+    assert result["segments"][0]["translated_text"] == "Sais pas."
     assert result["segments"][1]["translated_text"] == "Bonjour."
     original = service.get_translation(media_id, translation_id)
     assert original["segments"][0]["translated_text"] == "Je ne sais vraiment pas."
