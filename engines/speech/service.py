@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from core.speech import TranscriptResult
-from engines.media.audio import _find_source
+from engines.media.audio import AudioExtractionError, _find_source
 from engines.speech.provider import FasterWhisperProvider, SpeechRecognitionProvider
 
 
@@ -30,7 +30,11 @@ def _get_provider() -> SpeechRecognitionProvider:
 async def transcribe_media(
     media_id: str, language: str | None = None
 ) -> dict[str, object]:
-    project_dir, _ = _find_source(media_id)
+    try:
+        project_dir, _ = _find_source(media_id)
+    except AudioExtractionError as exc:
+        raise TranscriptionError(str(exc), exc.status_code) from exc
+
     audio_path = project_dir / "artifacts" / "audio" / "speech.wav"
     if not audio_path.is_file():
         raise TranscriptionError(
