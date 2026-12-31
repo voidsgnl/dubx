@@ -32,8 +32,15 @@ class PiperVoiceProvider:
                 "Piper is not installed or not on PATH. Install Piper and configure "
                 "DUBX_PIPER_EXECUTABLE if its command has a different name."
             )
-        if not voice_model.is_file() or voice_model.suffix != ".onnx":
-            raise RuntimeError("The selected Piper voice model is unavailable.")
+        config_path = Path(f"{voice_model}.json")
+        if (
+            not voice_model.is_file()
+            or voice_model.suffix != ".onnx"
+            or not config_path.is_file()
+        ):
+            raise RuntimeError(
+                "The selected Piper voice requires both its .onnx model and matching .onnx.json configuration."
+            )
         output_path.parent.mkdir(parents=True, exist_ok=True)
         try:
             result = subprocess.run(
