@@ -5,6 +5,7 @@ from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
 from core.speech import TranscriptEdit
 from engines.media.audio import AudioExtractionError, extract_audio
 from engines.media.service import MediaImportError, import_media
+from engines.speaker.service import DiarizationError, diarize_transcript
 from engines.speech.service import (
     TranscriptionError,
     get_transcript,
@@ -80,4 +81,16 @@ def revise_media_transcript(
     try:
         return revise_transcript(media_id, transcript_id, edit.segments)
     except TranscriptionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post(
+    "/{media_id}/transcripts/{transcript_id}/diarize",
+    status_code=status.HTTP_201_CREATED,
+    summary="Assign speakers to transcript segments",
+)
+async def diarize_media_transcript(media_id: str, transcript_id: str) -> dict[str, object]:
+    try:
+        return await diarize_transcript(media_id, transcript_id)
+    except DiarizationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
