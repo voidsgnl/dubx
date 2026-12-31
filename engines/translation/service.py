@@ -9,7 +9,6 @@ from pathlib import Path
 
 from core.speech import TranscriptResult
 from core.translation import TranslationResult, TranslationSegment
-from engines.media.audio import AudioExtractionError
 from engines.speech import service as transcript_service
 from engines.translation.provider import ArgosTranslationProvider, TranslationProvider
 
