@@ -4,7 +4,7 @@
 >
 > **Tagline:** Every voice. Every language. Every story.
 >
-> **Project status:** Early development. Media ingestion and audio extraction are implemented. The first local transcription path is now in place; speaker diarization and transcript review remain in Phase 4.
+> **Project status:** Early development. Media ingestion and audio extraction are implemented. The local transcription and diarization paths are implemented with runtime verification pending. Phase 5 now has a local translation provider and immutable translation review API; dialogue adaptation remains outstanding.
 
 This document is the working development plan for DUBX. It records the intended build order, deliverables, and completion criteria. Update the checkboxes as features are implemented and verified.
 
@@ -108,15 +108,17 @@ Turn extracted audio into editable, timestamped dialogue.
 
 Translate dialogue while keeping it suitable for the original scene and timing.
 
-- [ ] Define translation-provider interfaces.
-- [ ] Support source and target language selection.
-- [ ] Translate transcript segments while retaining their timestamps and speaker IDs.
+- [x] Define a provider-independent translation-provider interface.
+- [x] Support source and target language selection through transcript metadata and request input.
+- [x] Translate transcript segments while retaining their timestamps and speaker IDs.
 - [ ] Support dialogue adaptation for natural phrasing and approximate speaking duration.
-- [ ] Preserve segment-to-segment alignment and translation revisions.
-- [ ] Add an editable translation review workflow.
-- [ ] Establish language metadata and initial language packs.
+- [x] Preserve segment-to-segment alignment and immutable translation revisions.
+- [x] Add API endpoints to list, retrieve, and edit translation revisions.
+- [~] Establish initial local language-package support through Argos Translate; language-pair installation and quality evaluation remain outstanding.
 
-**Completion criteria:** A user can review and edit translated dialogue while preserving its connection to the source transcript.
+**Current implementation:** The `translation` optional extra installs Argos Translate. The adapter uses locally installed language routes and exposes a provider-independent interface. `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/translations` creates an immutable translation revision under `artifacts/translations/`. Each translated segment retains its source segment index, timestamps, source text, and speaker ID. Translation revisions can be listed, retrieved, and edited through child revisions; source alignment and speaker metadata are validated and remain unchanged. Runtime tests and language-quality evaluation are still pending. Dialogue shortening/expansion for speaking-time fit is not yet implemented.
+
+**Completion criteria:** A user can review and edit translated dialogue while preserving its connection to the source transcript, and adapt the wording to fit the scene's available speaking time.
 
 ### Phase 6 — Voice generation
 
@@ -218,9 +220,9 @@ Improve scale, language coverage, extensibility, and reliability.
 
 ## 4. Immediate next milestone
 
-**Continue Phase 4: Verify diarization and improve speaker review.**
+**Continue Phase 5: Dialogue adaptation and translation verification.**
 
-The initial transcription provider, timestamped transcript model, API endpoint, and immutable JSON transcript revisions are in place. A local pyannote diarization adapter now assigns speaker IDs to transcript segments by temporal overlap and stores the assignments and speaker labels in a new immutable child revision. The endpoint is `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/diarize`. Install the optional `diarization` extra and configure `HF_TOKEN` after accepting the model access conditions. Unit and API tests have been authored; execution verification remains outstanding.
+The local Argos adapter, translation API, immutable revision storage, and edit-alignment validation are implemented. Install the optional dependency with `uv sync --extra translation --group dev` and install the required Argos language packages. Next, run the unit and API tests, evaluate real language-pair output, and implement duration-aware dialogue adaptation that can suggest or produce concise alternatives without changing source segment timing or speaker identity.
 
 ## 5. Architecture direction
 
@@ -265,7 +267,7 @@ A milestone is complete when:
 | Audio extraction | Implemented |
 | Transcription and transcript review | Local provider, revision listing/retrieval/edit API implemented; verification pending |
 | Speaker diarization | Local pyannote adapter, overlap assignment, and API revision flow implemented; verification pending |
-| Translation | Not started |
+| Translation | Local Argos provider, aligned segment translation, immutable revisions, and edit API implemented; runtime verification and dialogue adaptation pending |
 | Voice generation | Not started |
 | Lip synchronization | Not started |
 | Audio mixing | Not started |
