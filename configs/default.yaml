@@ -1,0 +1,19 @@
+# DUBX default configuration
+
+app:
+  name: DUBX
+  environment: development
+
+media:
+  workspace: ./data/projects
+  temporary: ./data/temporary
+  exports: ./data/exports
+
+processing:
+  device: auto # auto, cpu, cuda, or rocm
+  max_parallel_jobs: 1
+  preserve_original_audio: true
+
+storage:
+  backend: local
+  database_url: sqlite:///./data/dubx.db
