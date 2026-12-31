@@ -128,7 +128,7 @@ Generate dubbed speech for translated dialogue.
 - [x] Support voice selection and per-speaker voice assignment.
 - [x] Generate audio per dialogue segment through the local Piper CLI adapter.
 - [x] Track generated audio artifacts and their source text in immutable generation manifests.
-- [ ] Support regeneration of individual segments without rebuilding the entire project.
+- [x] Support regeneration of individual segments as immutable child revisions without rebuilding the entire project.
 - [ ] Add pronunciation and voice configuration controls.
 - [ ] Support consent-based voice replication only where explicitly authorized.
 - [ ] Evaluate output quality, latency, and hardware requirements.
@@ -222,7 +222,7 @@ Improve scale, language coverage, extensibility, and reliability.
 
 **Continue Phase 6: Voice generation.**
 
-The initial Piper integration now assigns configured local voices to speakers and writes one WAV artifact per translated segment. Generated outputs are grouped into immutable revision directories with a manifest. Next, add single-segment regeneration and pronunciation controls, then run the voice-generation tests and validate real output using installed Piper voice models. Timing, emotion, and pacing remain in Phase 7.
+The initial Piper integration assigns configured local voices to speakers and writes one WAV artifact per translated segment. Generated outputs are grouped into immutable revision directories with a manifest. Individual segments can be regenerated, optionally with a different voice, into a child revision while preserving all other segment files. Next, add pronunciation controls, run the voice-generation tests, and validate real output using installed Piper voice models. Timing, emotion, and pacing remain in Phase 7.
 
 ## 5. Architecture direction
 
