@@ -77,6 +77,13 @@ def test_voice_generation_api_creates_per_segment_artifacts(tmp_path: Path, monk
         json={
             "assignments": [{"speaker_id": "speaker_001", "voice_id": "voice-a"}],
             "pronunciation_overrides": {"Bonjour": "bon-ZHOOR"},
+            "default_delivery": {"emotion": "neutral", "delivery": "calm"},
+            "speaker_delivery_overrides": {
+                "speaker_001": {"emotion": "happy", "delivery": "firm"}
+            },
+            "segment_delivery_overrides": {
+                "0": {"emotion": "sad", "delivery": "soft", "speaking_rate": 0.9}
+            },
         },
     )
 
@@ -85,6 +92,9 @@ def test_voice_generation_api_creates_per_segment_artifacts(tmp_path: Path, monk
     assert body["segments"][0]["voice_id"] == "voice-a"
     assert body["segments"][0]["synthesis_text"] == "bon-ZHOOR."
     assert body["pronunciation_overrides"] == {"Bonjour": "bon-ZHOOR"}
+    assert body["segments"][0]["delivery_instruction"]["emotion"] == "sad"
+    assert body["segments"][0]["delivery_instruction"]["delivery"] == "soft"
+    assert body["segments"][0]["delivery_application"] == "metadata_only"
     assert Path(body["artifact_directory"], body["segments"][0]["audio_file"]).is_file()
 
     listing = TestClient(app).get(f"/api/v1/media/{media_id}/voices")
@@ -97,3 +107,10 @@ def test_voice_generation_api_creates_per_segment_artifacts(tmp_path: Path, monk
     assert preview.status_code == 200
     assert preview.headers["content-type"] == "audio/wav"
     assert len(preview.content) > 44
+
+    timing = TestClient(app).get(
+        f"/api/v1/media/{media_id}/voices/{body['voice_revision_id']}/timing"
+    )
+    assert timing.status_code == 200
+    assert timing.json()["segments"][0]["fit"] == "too_short"
+    assert timing.json()["within_tolerance_count"] == 0
