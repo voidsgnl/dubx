@@ -188,14 +188,16 @@ Combine generated dialogue with the original audio.
 
 Produce a complete dubbed video.
 
-- [ ] Define render profiles and output formats.
-- [ ] Combine the video, synchronized segments, and final audio mix.
-- [ ] Preserve or intentionally configure resolution, frame rate, and aspect ratio.
-- [ ] Report render progress and errors.
-- [ ] Validate the exported file and its audio/video streams.
-- [ ] Support export history and repeatable rendering.
+- [~] Define the initial H.264 MP4 profile and validated output controls; additional profiles remain outstanding.
+- [x] Combine the untouched source video with the final audio mix for standard dubbing (lip-sync OFF).
+- [x] Preserve source frame dimensions and frame rate while encoding H.264/AAC MP4.
+- [ ] Report asynchronous render progress and support cancellation.
+- [x] Validate exported video/audio streams, dimensions, and duration with FFprobe.
+- [x] Support immutable export history, metadata retrieval, and video download.
 
-**Completion criteria:** A user can render and play a complete dubbed video in the selected target language.
+**Current implementation:** `engines/rendering/renderer.py` creates an immutable MP4 export from a project-owned audio mix. The initial profile uses H.264/yuv420p video and AAC audio, retains source dimensions/frame rate, and validates output streams and duration. API routes create exports, list history, retrieve metadata, and stream the MP4. Lip-sync OFF is the working standard-dub path. If lip-sync is ON, rendering returns HTTP 501 rather than silently ignoring the setting; synchronized-video rendering still requires the actual MuseTalk worker and face association. Rendering is synchronous with a one-hour timeout; background jobs, progress, cancellation, and more profiles remain outstanding.
+
+**Completion criteria:** A user can render and play a complete standard dubbed video in the selected target language; the lip-sync path becomes available after real synchronization is integrated.
 
 ### Phase 11 — DUBX Studio interface
 
