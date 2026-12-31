@@ -95,7 +95,7 @@ Turn extracted audio into editable, timestamped dialogue.
 - [x] Integrate an initial local Faster-Whisper transcription engine (optional dependency).
 - [x] Produce timestamped phrase-level segments.
 - [x] Enable voice-activity filtering to reduce non-speech segments.
-- [ ] Add speaker diarization and stable speaker identifiers.
+- [~] Add speaker diarization and stable speaker identifiers (local pyannote provider, overlap-based segment assignment, and immutable revision API implemented; execution verification pending).
 - [~] Store immutable transcript revisions; add segment-level confidence metadata (implemented; verification pending).
 - [~] Expose transcript data through the API; listing, retrieval, and immutable edit revisions are implemented, while speaker management and verification remain pending.
 - [~] Add representative unit and API tests (authored; execution is blocked because project dependencies are unavailable in the environment and network access failed).
@@ -218,9 +218,9 @@ Improve scale, language coverage, extensibility, and reliability.
 
 ## 4. Immediate next milestone
 
-**Continue Phase 4: Speaker diarization and transcript review.**
+**Continue Phase 4: Verify diarization and improve speaker review.**
 
-The initial transcription provider, timestamped transcript model, API endpoint, and immutable JSON transcript revisions are in place. Next, add speaker diarization with stable speaker IDs, then expose speaker assignments and transcript retrieval/editing while preserving revision history.
+The initial transcription provider, timestamped transcript model, API endpoint, and immutable JSON transcript revisions are in place. A local pyannote diarization adapter now assigns speaker IDs to transcript segments by temporal overlap and stores the assignments and speaker labels in a new immutable child revision. The endpoint is `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/diarize`. Install the optional `diarization` extra and configure `HF_TOKEN` after accepting the model access conditions. Unit and API tests have been authored; execution verification remains outstanding.
 
 ## 5. Architecture direction
 
@@ -264,7 +264,7 @@ A milestone is complete when:
 | FFprobe media inspection | Implemented |
 | Audio extraction | Implemented |
 | Transcription and transcript review | Local provider, revision listing/retrieval/edit API implemented; verification pending |
-| Speaker diarization | Not started |
+| Speaker diarization | Local pyannote adapter, overlap assignment, and API revision flow implemented; verification pending |
 | Translation | Not started |
 | Voice generation | Not started |
 | Lip synchronization | Not started |
