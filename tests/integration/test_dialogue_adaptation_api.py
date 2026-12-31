@@ -45,7 +45,7 @@ def test_dialogue_adaptation_endpoint_creates_revision(
         name = "test-adapter"
 
         def adapt(self, text, *, target_language, max_characters, context=None):
-            return "Je sais pas."
+            return "Sais pas."
 
     monkeypatch.setattr(service, "_get_adaptation_provider", lambda: FakeAdapter())
     response = TestClient(app).post(
@@ -55,4 +55,4 @@ def test_dialogue_adaptation_endpoint_creates_revision(
 
     assert response.status_code == 201
     assert response.json()["parent_id"] == translation_id
-    assert response.json()["segments"][0]["translated_text"] == "Je sais pas."
+    assert response.json()["segments"][0]["translated_text"] == "Sais pas."
