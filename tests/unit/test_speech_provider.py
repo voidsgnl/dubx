@@ -32,3 +32,16 @@ def test_provider_normalizes_segments_without_loading_model() -> None:
     assert [segment.text for segment in result.segments] == ["Hello", "world"]
     assert result.segments[0].start == 0
     assert result.language == "en"
+
+
+def test_transcript_segment_rejects_invalid_time_range() -> None:
+    import pytest
+    from pydantic import ValidationError
+
+    from core.speech import TranscriptSegment
+
+    with pytest.raises(ValidationError, match="end must be after its start"):
+        TranscriptSegment(start=1.0, end=1.0, text="Invalid")
+
+    with pytest.raises(ValidationError, match="text cannot be empty"):
+        TranscriptSegment(start=0.0, end=1.0, text="  ")
