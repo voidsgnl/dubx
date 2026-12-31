@@ -16,10 +16,10 @@ from engines.voice.service import (
 
 router = APIRouter(prefix="/media", tags=["voice"])
 
+
 @router.get("/voice-models", summary="List locally installed Piper voice models")
 def list_local_voice_models() -> list[dict[str, str]]:
     return list_available_voices()
-
 
 
 @router.post(
@@ -54,13 +54,13 @@ async def regenerate_media_voice_segment(
     except VoiceGenerationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
+
 @router.get("/{media_id}/voices", summary="List generated voice revisions")
 def list_media_voices(media_id: str) -> list[dict[str, object]]:
     try:
         return list_voice_revisions(media_id)
     except VoiceGenerationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
-
 
 
 @router.get(
@@ -75,6 +75,7 @@ def get_media_voice_segment_audio(
         return FileResponse(path, media_type="audio/wav", filename=path.name)
     except VoiceGenerationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
 
 @router.get("/{media_id}/voices/{revision_id}", summary="Retrieve a generated voice revision")
 def get_media_voice_revision(media_id: str, revision_id: str) -> dict[str, object]:
