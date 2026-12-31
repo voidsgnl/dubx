@@ -2,7 +2,7 @@
 
 AI-powered movie dubbing and localization studio. DUBX is being built as a modular media-processing pipeline for transcription, translation, voice generation, lip synchronization, and final audio/video rendering.
 
-> **Status:** early development. Source-video ingestion, FFmpeg audio preparation, local speech transcription, translation review, and the initial local voice-generation path are implemented. Speaker diarization and AI dialogue adaptation have code and tests but still need runtime verification.
+> **Status:** early development. Source-video ingestion, FFmpeg audio preparation, local speech transcription, translation review, and the initial local voice-generation path are implemented. Speaker diarization and AI dialogue adaptation have code and tests but still need runtime verification. A provider-neutral lip-sync contract is now defined; no synchronization backend is bundled yet.
 
 ## Current capability
 
@@ -20,6 +20,7 @@ AI-powered movie dubbing and localization studio. DUBX is being built as a modul
 - Generate separate WAV dialogue segments using local Piper voices, with per-speaker voice assignments and immutable generation manifests.
 - Apply per-segment speaking-rate controls through Piper's native length-scale setting (0.75x–1.25x); emotion and delivery labels are retained as metadata because Piper does not provide expressive emotion controls through this adapter.
 - Compare generated speech duration with each source dialogue window and identify segments that are too short, too long, or within tolerance.
+- Define provider-independent lip-sync segment inputs and explicit synchronized/skipped outcomes so future backends can be integrated without coupling the pipeline to one model.
 
 ## Planned pipeline
 
@@ -27,7 +28,7 @@ AI-powered movie dubbing and localization studio. DUBX is being built as a modul
 2. Transcribe speech and identify speakers.
 3. Translate and adapt dialogue to fit timing.
 4. Generate voices with appropriate speaker authorization.
-5. Synchronize lips.
+5. Detect visible faces, review speaker-to-face matches, and synchronize supported dialogue segments.
 6. Mix and export the dubbed result.
 
 ## Development setup
@@ -96,6 +97,8 @@ The API listens on `http://127.0.0.1:8000` by default. Interactive API documenta
 - `POST /api/v1/media/{media_id}/voices/{revision_id}/segments/{segment_index}/fit` — fit one WAV to its original dialogue window with FFmpeg's `atempo` filter. JSON body: `{"tolerance_ratio":0.10,"max_tempo_factor":1.25}`. This creates an immutable child revision, retains every other segment unchanged, and rejects corrections outside the configured tempo range. Requires FFmpeg on PATH (or `DUBX_FFMPEG_EXECUTABLE`).
 - `POST /api/v1/media/{media_id}/voices/{revision_id}/segments/{segment_index}/regenerate` — regenerate one WAV, optionally with a different `voice_id` and/or `pronunciation_overrides`. This creates a child voice revision and copies the other segment audio unchanged; the original revision is retained.
 - `GET /api/v1/media/{media_id}/voices/{revision_id}/segments/{segment_index}/audio` — stream the generated WAV for preview.
+
+Lip synchronization currently has shared Python contracts only; there is no lip-sync API endpoint or runtime provider yet. The contract carries segment timing, optional speaker/face-track selection, and an explicit `synchronized` or `skipped` outcome. A concrete backend will be selected after evaluating model quality, licensing, hardware requirements, and multi-face behavior.
 
 Imported media is stored under `data/projects/` by default. Set `DUBX_MEDIA_ROOT` to use another local directory.
 

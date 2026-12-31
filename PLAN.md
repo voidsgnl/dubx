@@ -22,7 +22,7 @@ The workflow should support:
 - Generating natural speech with selectable voices.
 - Preserving delivery, emotion, pacing, and speaker consistency where supported.
 - Synchronizing dubbed speech with the video.
-- Mixing dialogue with the original music and sound effects.
+- Mixing dubbed dialogue with the original music and sound effects.
 - Reviewing, revising, and exporting the final result.
 
 ## 2. Development principles
@@ -154,12 +154,14 @@ Improve the expressive quality and fit of generated dialogue.
 
 Align visible mouth movement with the generated dialogue.
 
-- [ ] Define a lip-sync engine interface.
-- [ ] Evaluate suitable local and external implementations.
+- [x] Define shared segment-level lip-sync input/result contracts and a provider protocol. The contract carries source timing, speaker identity, optional reviewed face-track selection, confidence, warnings, and an explicit synchronized/skipped outcome.
+- [ ] Evaluate suitable local and external implementations, including model licensing, hardware needs, multi-face handling, and face-match confidence.
 - [ ] Associate detected faces with speakers where possible.
-- [ ] Generate synchronized video segments.
+- [ ] Generate synchronized video segments with a concrete provider.
 - [ ] Handle scenes with multiple visible speakers, off-screen dialogue, and uncertain face matches.
 - [ ] Provide a way to review synchronization before final rendering.
+
+**Current implementation:** `core/lipsync.py` defines validated segment inputs and explicit results. `engines/lipsync/provider.py` defines the provider boundary for synchronizing one generated dialogue WAV against a time window in the source video. A provider must return a skipped result with warnings when a segment cannot be processed reliably. No face detector, lip-sync model, API endpoint, or video artifact generation is implemented yet.
 
 **Completion criteria:** Supported scenes can be synchronized and previewed, with unsupported scenes handled gracefully.
 
@@ -222,9 +224,9 @@ Improve scale, language coverage, extensibility, and reliability.
 
 ## 4. Immediate next milestone
 
-**Continue Phase 7: Emotion, delivery, and timing.**
+**Continue Phase 8: Lip synchronization.**
 
-The first Phase 7 slice adds provider-independent emotion and delivery instructions, speaker-level profiles, segment overrides, and a timing assessment endpoint. Piper now applies speaking-rate instructions through its native length-scale control (0.75x–1.25x), including single-segment regeneration. Emotion and delivery labels remain metadata-only in the Piper adapter. Next, add interactive timeline-based manual timing adjustments and verify real FFmpeg output against target windows. Separately, run the outstanding Phase 6 voice-generation tests and validate real Piper output with installed models before treating voice generation as runtime-verified.
+The first Phase 8 slice establishes provider-independent segment contracts and a provider protocol. Next, evaluate concrete local and external backends against model quality, licensing, hardware requirements, face tracking, and multi-speaker scenes. Then implement one real adapter and its runtime tests. Separately, run the outstanding speech, diarization, translation, and Piper tests on a configured machine before treating those paths as runtime-verified.
 
 ## 5. Architecture direction
 
@@ -272,7 +274,7 @@ A milestone is complete when:
 | Translation | Local Argos provider, aligned segment translation, immutable revisions, edit API, and configurable fit review implemented; runtime verification, language-pair evaluation, and concise alternatives pending |
 | Voice generation | Local Piper provider, voice catalog, per-speaker assignments, pronunciation overrides, per-segment WAV artifacts, audio preview, immutable manifests, single-segment regeneration, delivery metadata, and timing assessment implemented; runtime verification pending |
 | Emotion, delivery, and timing | Piper speaking-rate control, duration assessment, and conservative FFmpeg single-segment timing fit implemented; expressive emotion synthesis and interactive timeline editing remain outstanding |
-| Lip synchronization | Not started |
+| Lip synchronization | Shared segment contracts and provider protocol defined; no concrete backend or runtime synchronization yet |
 | Audio mixing | Not started |
 | Final rendering | Not started |
 | Studio UI | Not started |
@@ -326,4 +328,3 @@ Agents must distinguish clearly between tests that were run and tests that were 
 - Update the current project snapshot and milestone status when implementation changes.
 - Add detailed implementation notes to `docs/` rather than allowing this roadmap to become an implementation diary.
 - If scope or sequencing changes, explain why in the relevant plan section and update dependent milestones.
-
