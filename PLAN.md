@@ -1,0 +1,283 @@
+# DUBX Development Plan
+
+> **Vision:** Build a modular AI-powered movie dubbing and localization studio.
+>
+> **Tagline:** Every voice. Every language. Every story.
+>
+> **Project status:** Early development. The media-import API is implemented; the next milestone is audio extraction and preparation.
+
+This document is the working development plan for DUBX. It records the intended build order, deliverables, and completion criteria. Update the checkboxes as features are implemented and verified.
+
+## 1. Product vision
+
+DUBX should let a user import a movie or video, create a localized version, review and edit the result, and export a finished video with the new dialogue integrated into the original soundtrack.
+
+The workflow should support:
+
+- Importing common video formats and organizing work into projects.
+- Extracting and inspecting audio and video streams.
+- Transcribing dialogue with accurate timestamps.
+- Detecting and managing individual speakers.
+- Translating and adapting dialogue for the target language and available speaking time.
+- Generating natural speech with selectable voices.
+- Preserving delivery, emotion, pacing, and speaker consistency where supported.
+- Synchronizing dubbed speech with the video.
+- Mixing dialogue with the original music and sound effects.
+- Reviewing, revising, and exporting the final result.
+
+## 2. Development principles
+
+1. **Build working capabilities, not placeholders.** Each milestone should deliver executable functionality with tests.
+2. **Keep the architecture modular.** Engines should have clear interfaces so providers and models can be changed without rewriting the pipeline.
+3. **Keep processing local-first where practical.** Support CPU execution as a baseline, with optional acceleration and external providers.
+4. **Make long jobs manageable.** Pipeline jobs should report progress and support cancellation, failure reporting, retries, and checkpoints where appropriate.
+5. **Preserve source media.** Never overwrite the imported original; generated files belong in separate project artifact directories.
+6. **Make results reviewable.** Users should be able to inspect and correct transcripts, translations, speaker assignments, and timing before final rendering.
+7. **Avoid premature complexity.** Start with a single coherent application and introduce additional services only when a real workload requires them.
+8. **Use explicit permissions.** Voice cloning or replication must require the speaker's permission. Users must have the rights to process the media they import.
+
+## 3. Roadmap
+
+Status key: [x] implemented, [~] in progress, [ ] planned.
+
+### Phase 1 — Foundation
+
+Establish the repository structure and the core application conventions.
+
+- [x] Create the modular project scaffold.
+- [x] Establish the Python project configuration and development scripts.
+- [x] Add initial API application structure and health endpoint.
+- [ ] Define shared project, media asset, job, and pipeline domain models.
+- [ ] Define stable interfaces for engines and providers.
+- [ ] Establish structured logging, configuration validation, and error conventions.
+
+**Completion criteria:** The application starts consistently, core domain contracts are documented, and the test/lint workflow is repeatable.
+
+### Phase 2 — Media ingestion
+
+Allow users to import source videos and inspect their technical properties.
+
+- [x] Implement the media import API.
+- [x] Validate supported file extensions and upload size.
+- [x] Store imported files in isolated project directories.
+- [x] Inspect media streams and metadata with FFprobe.
+- [x] Clean up incomplete imports and close uploaded files on all API outcomes.
+- [ ] Persist project and media-asset metadata beyond the lifetime of the API process.
+- [ ] Add media listing and retrieval endpoints.
+- [ ] Add stronger content validation and clear media error reporting.
+
+**Current API:**
+- `GET /api/v1/health`
+- `POST /api/v1/media/import`
+
+**Completion criteria:** A user can import a valid video, retrieve its project/asset information, and reliably manage the imported source without modifying it.
+
+### Phase 3 — Audio extraction and preparation
+
+Extract the source audio and prepare a consistent input for speech-processing engines.
+
+- [ ] Extract audio from an imported video using FFmpeg.
+- [ ] Preserve the original video and source audio.
+- [ ] Produce a standardized speech-processing WAV artifact (initial target: mono, 16 kHz, PCM).
+- [ ] Inspect extracted audio metadata: duration, sample rate, channels, codec, and file size.
+- [ ] Detect videos with no usable audio stream and return a clear error.
+- [ ] Make extraction repeatable without accidentally overwriting unrelated artifacts.
+- [ ] Add unit and API tests for success and failure paths.
+
+**Completion criteria:** An imported video can produce a verified, standardized audio artifact stored in its project, with metadata returned by the API.
+
+### Phase 4 — Speech recognition and speaker detection
+
+Turn extracted audio into editable, timestamped dialogue.
+
+- [ ] Define a speech-recognition provider interface.
+- [ ] Integrate an initial transcription engine.
+- [ ] Produce timestamped segments at word or phrase level, depending on engine support.
+- [ ] Detect speech regions and distinguish speech from silence where practical.
+- [ ] Add speaker diarization and stable speaker identifiers.
+- [ ] Store transcript revisions and confidence metadata.
+- [ ] Expose transcript and speaker data through the API.
+- [ ] Add representative tests and sample fixtures.
+
+**Completion criteria:** A user can inspect a transcript with timestamps and speaker assignments, and correct the results.
+
+### Phase 5 — Translation and dialogue adaptation
+
+Translate dialogue while keeping it suitable for the original scene and timing.
+
+- [ ] Define translation-provider interfaces.
+- [ ] Support source and target language selection.
+- [ ] Translate transcript segments while retaining their timestamps and speaker IDs.
+- [ ] Support dialogue adaptation for natural phrasing and approximate speaking duration.
+- [ ] Preserve segment-to-segment alignment and translation revisions.
+- [ ] Add an editable translation review workflow.
+- [ ] Establish language metadata and initial language packs.
+
+**Completion criteria:** A user can review and edit translated dialogue while preserving its connection to the source transcript.
+
+### Phase 6 — Voice generation
+
+Generate dubbed speech for translated dialogue.
+
+- [ ] Define a text-to-speech provider interface.
+- [ ] Support voice selection and per-speaker voice assignment.
+- [ ] Generate audio per dialogue segment.
+- [ ] Track generated audio artifacts and their source text.
+- [ ] Support regeneration of individual segments without rebuilding the entire project.
+- [ ] Add pronunciation and voice configuration controls.
+- [ ] Support consent-based voice replication only where explicitly authorized.
+- [ ] Evaluate output quality, latency, and hardware requirements.
+
+**Completion criteria:** A user can generate, preview, replace, and manage dubbed speech for each speaker.
+
+### Phase 7 — Emotion, delivery, and timing
+
+Improve the expressive quality and fit of generated dialogue.
+
+- [ ] Represent delivery instructions and supported emotion metadata.
+- [ ] Preserve speaker consistency across segments.
+- [ ] Compare generated segment duration with the source dialogue window.
+- [ ] Adjust pacing and timing without making speech unintelligible.
+- [ ] Provide manual timing correction and segment preview.
+- [ ] Record unsupported or uncertain emotion transformations rather than silently inventing them.
+
+**Completion criteria:** Generated dialogue can be reviewed and adjusted to fit the scene with controllable delivery.
+
+### Phase 8 — Lip synchronization
+
+Align visible mouth movement with the generated dialogue.
+
+- [ ] Define a lip-sync engine interface.
+- [ ] Evaluate suitable local and external implementations.
+- [ ] Associate detected faces with speakers where possible.
+- [ ] Generate synchronized video segments.
+- [ ] Handle scenes with multiple visible speakers, off-screen dialogue, and uncertain face matches.
+- [ ] Provide a way to review synchronization before final rendering.
+
+**Completion criteria:** Supported scenes can be synchronized and previewed, with unsupported scenes handled gracefully.
+
+### Phase 9 — Audio mixing and soundtrack preservation
+
+Combine generated dialogue with the original audio.
+
+- [ ] Separate dialogue from music and sound effects where possible.
+- [ ] Preserve the original music and effects bed.
+- [ ] Mix generated dialogue into the soundtrack.
+- [ ] Provide dialogue gain, timing, and basic mix controls.
+- [ ] Prevent clipping and inspect loudness.
+- [ ] Support preview and re-rendering of changed sections.
+
+**Completion criteria:** The dubbed dialogue is intelligible and integrated with the retained soundtrack.
+
+### Phase 10 — Final rendering and export
+
+Produce a complete dubbed video.
+
+- [ ] Define render profiles and output formats.
+- [ ] Combine the video, synchronized segments, and final audio mix.
+- [ ] Preserve or intentionally configure resolution, frame rate, and aspect ratio.
+- [ ] Report render progress and errors.
+- [ ] Validate the exported file and its audio/video streams.
+- [ ] Support export history and repeatable rendering.
+
+**Completion criteria:** A user can render and play a complete dubbed video in the selected target language.
+
+### Phase 11 — DUBX Studio interface
+
+Build the editing experience around the working processing pipeline.
+
+- [ ] Create the desktop/web application shell.
+- [ ] Add project creation and media import screens.
+- [ ] Add a video preview and timeline.
+- [ ] Add transcript and translation editors.
+- [ ] Add speaker and voice management.
+- [ ] Add audio preview and mix controls.
+- [ ] Add job progress, logs, and error recovery views.
+- [ ] Add export settings and render history.
+- [ ] Connect all editing actions to the real backend pipeline.
+
+**Completion criteria:** Users can operate the complete dubbing workflow through the studio without relying on manual API calls.
+
+### Phase 12 — Expansion and production readiness
+
+Improve scale, language coverage, extensibility, and reliability.
+
+- [ ] Add more language packs and evaluate language-specific quality.
+- [ ] Add provider and engine plugins with documented contracts.
+- [ ] Add batch project processing.
+- [ ] Add optional GPU acceleration and hardware-aware execution.
+- [ ] Add resource management for large media and limited-memory systems.
+- [ ] Add performance, reliability, and end-to-end test coverage.
+- [ ] Document installation, supported hardware, providers, and troubleshooting.
+- [ ] Prepare packaging and distribution for supported platforms.
+
+**Completion criteria:** DUBX is installable, documented, extensible, and reliable for its declared supported workflows.
+
+## 4. Immediate next milestone
+
+**Phase 3: Audio extraction and preparation.**
+
+The next implementation should:
+
+1. Resolve an imported media asset by its project/media identifier.
+2. Verify that the source exists inside the configured media root.
+3. Inspect the source for an audio stream.
+4. Extract audio using FFmpeg into a separate project artifact directory.
+5. Normalize the output to mono, 16 kHz PCM WAV for the initial speech pipeline.
+6. Inspect and return the generated artifact's metadata.
+7. Handle missing FFmpeg, missing audio, invalid identifiers, timeouts, and failed extraction cleanly.
+8. Add tests for the service and API route.
+
+This milestone should be completed before starting transcription.
+
+## 5. Architecture direction
+
+Keep the processing engines independent and connect them through shared contracts and pipeline orchestration.
+
+- `apps/` — API, desktop, web, worker, and CLI entry points.
+- `core/` — shared domain models, configuration, errors, and interfaces.
+- `engines/` — media, speech, speaker, translation, voice, emotion, lip-sync, audio, and rendering implementations.
+- `orchestration/` — pipeline execution, job state, progress, retries, and checkpoints.
+- `providers/` — adapters for external models and services.
+- `models/` — model definitions and metadata; large weights/checkpoints remain outside version control.
+- `studio/` — editing, timeline, preview, and project workflows.
+- `languages/` — language metadata, locale rules, and language-specific resources.
+- `plugins/` — optional extensions.
+- `infrastructure/` — database, deployment, monitoring, and operational scripts.
+- `tests/` — unit, integration, contract, pipeline, performance, and end-to-end tests.
+- `docs/` — architecture, development, engine, provider, and API documentation.
+
+Use a provider abstraction where implementations genuinely differ. Avoid tying the core pipeline to one transcription, translation, or voice provider.
+
+## 6. Definition of done
+
+A milestone is complete when:
+
+- The feature works end to end for its stated scope.
+- Relevant unit and integration tests are added and pass.
+- Errors and unsupported inputs are handled explicitly.
+- Configuration and API behavior are documented.
+- Generated artifacts do not overwrite source media.
+- The README and this plan accurately reflect the current implementation.
+
+## 7. Current project snapshot
+
+| Area | Current state |
+|---|---|
+| Repository scaffold | Implemented |
+| FastAPI application | Implemented |
+| Health endpoint | Implemented |
+| Video import endpoint | Implemented |
+| Upload validation and storage | Implemented |
+| FFprobe media inspection | Implemented |
+| Audio extraction | Next |
+| Transcription | Not started |
+| Speaker diarization | Not started |
+| Translation | Not started |
+| Voice generation | Not started |
+| Lip synchronization | Not started |
+| Audio mixing | Not started |
+| Final rendering | Not started |
+| Studio UI | Not started |
+
+> Keep this snapshot synchronized with the actual code. A planned feature should only be marked implemented after it exists and has been verified.
