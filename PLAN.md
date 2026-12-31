@@ -4,7 +4,7 @@
 >
 > **Tagline:** Every voice. Every language. Every story.
 >
-> **Project status:** Early development. The media-import API is implemented; audio extraction is implemented; the next milestone is speech recognition.
+> **Project status:** Early development. Media ingestion and audio extraction are implemented. The first local transcription path is now in place; speaker diarization and transcript review remain in Phase 4.
 
 This document is the working development plan for DUBX. It records the intended build order, deliverables, and completion criteria. Update the checkboxes as features are implemented and verified.
 
@@ -91,16 +91,18 @@ Extract the source audio and prepare a consistent input for speech-processing en
 
 Turn extracted audio into editable, timestamped dialogue.
 
-- [ ] Define a speech-recognition provider interface.
-- [ ] Integrate an initial transcription engine.
-- [ ] Produce timestamped segments at word or phrase level, depending on engine support.
-- [ ] Detect speech regions and distinguish speech from silence where practical.
+- [x] Define a provider-independent speech-recognition interface.
+- [x] Integrate an initial local Faster-Whisper transcription engine (optional dependency).
+- [x] Produce timestamped phrase-level segments.
+- [x] Enable voice-activity filtering to reduce non-speech segments.
 - [ ] Add speaker diarization and stable speaker identifiers.
-- [ ] Store transcript revisions and confidence metadata.
-- [ ] Expose transcript and speaker data through the API.
-- [ ] Add representative tests and sample fixtures.
+- [~] Store immutable transcript revisions; add segment-level confidence metadata.
+- [~] Expose transcript data through the API; speaker management is still pending.
+- [~] Add representative unit and API tests (authored; execution still required).
 
-**Completion criteria:** A user can inspect a transcript with timestamps and speaker assignments, and correct the results.
+**Current implementation:** `POST /api/v1/media/{media_id}/transcript` consumes the prepared `artifacts/audio/speech.wav`, returns timestamped segments, and writes a new JSON revision under `artifacts/transcripts/`. The local engine is installed with `uv sync --extra speech --group dev`. Its model is loaded lazily and defaults to CPU/int8 with the `small` model.
+
+**Completion criteria:** A user can inspect and correct a transcript with timestamps, confidence metadata, and stable speaker assignments. This phase is not complete until diarization and transcript review are implemented and verified.
 
 ### Phase 5 — Translation and dialogue adaptation
 
@@ -216,9 +218,9 @@ Improve scale, language coverage, extensibility, and reliability.
 
 ## 4. Immediate next milestone
 
-**Phase 4: Speech recognition and speaker detection.**
+**Continue Phase 4: Speaker diarization and transcript review.**
 
-Start by defining the speech-recognition provider interface and the transcript segment model (with the outstanding Phase 1 contracts), then integrate a first transcription engine that reads `artifacts/audio/speech.wav`.
+The initial transcription provider, timestamped transcript model, API endpoint, and immutable JSON transcript revisions are in place. Next, add speaker diarization with stable speaker IDs, then expose speaker assignments and transcript retrieval/editing while preserving revision history.
 
 ## 5. Architecture direction
 
@@ -261,7 +263,7 @@ A milestone is complete when:
 | Upload validation and storage | Implemented |
 | FFprobe media inspection | Implemented |
 | Audio extraction | Implemented |
-| Transcription | Next |
+| Transcription | Initial local provider and API implemented; verification pending |
 | Speaker diarization | Not started |
 | Translation | Not started |
 | Voice generation | Not started |
