@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 
-from core.voice import VoiceGenerationRequest
+from core.voice import VoiceGenerationRequest, VoiceSegmentRegenerationRequest
 from engines.media.audio import AudioExtractionError, _find_source
 from engines.translation.service import TranslationError, get_translation
 from engines.voice.provider import PiperVoiceProvider, VoiceProvider
@@ -192,6 +192,96 @@ def get_voice_revision(media_id: str, revision_id: str) -> dict[str, object]:
     except (OSError, ValueError) as exc:
         raise VoiceGenerationError("Stored voice revision is unreadable.", 500) from exc
     return {**manifest, "artifact_directory": str(manifest_path.parent)}
+
+
+
+async def regenerate_voice_segment(
+    media_id: str,
+    revision_id: str,
+    segment_index: int,
+    request: VoiceSegmentRegenerationRequest,
+) -> dict[str, object]:
+    """Regenerate one segment as a child revision, retaining all other audio files."""
+    if segment_index < 0:
+        raise VoiceGenerationError("Segment index must be zero or greater.", 422)
+    parent = get_voice_revision(media_id, revision_id)
+    segments = parent["segments"]
+    if segment_index >= len(segments):
+        raise VoiceGenerationError("Voice segment index is out of range.", 404)
+
+    segment = segments[segment_index]
+    voice_id = request.voice_id or segment["voice_id"]
+    model = _voice_model(voice_id)
+    directory = _voice_dir(media_id)
+    source_directory = Path(parent["artifact_directory"]).resolve()
+    if not source_directory.is_relative_to(directory.resolve()):
+        raise VoiceGenerationError("Invalid voice revision path.", 400)
+
+    filename = f"segment_{segment_index:05d}.wav"
+    if segment.get("audio_file") != filename:
+        raise VoiceGenerationError("Stored voice segment metadata is invalid.", 500)
+
+    revision_id_new = str(uuid.uuid4())
+    temporary = directory / f".{revision_id_new}.partial"
+    destination = directory / revision_id_new
+    directory.mkdir(parents=True, exist_ok=True)
+    provider = _get_provider()
+
+    try:
+        shutil.copytree(source_directory, temporary)
+        output_path = temporary / filename
+        audio_metadata = await asyncio.to_thread(
+            provider.synthesize,
+            segment["translated_text"],
+            voice_model=model,
+            output_path=output_path,
+        )
+        updated_segments = [dict(item) for item in segments]
+        updated_segments[segment_index] = {
+            **updated_segments[segment_index],
+            "voice_id": voice_id,
+            **audio_metadata,
+        }
+        assignments = dict(parent.get("voice_assignments", {}))
+        speaker_id = segment.get("speaker_id")
+        if speaker_id:
+            assignments[speaker_id] = voice_id
+        manifest = {
+            key: value
+            for key, value in parent.items()
+            if key != "artifact_directory"
+        }
+        manifest.update(
+            {
+                "voice_revision_id": revision_id_new,
+                "parent_voice_revision_id": revision_id,
+                "voice_assignments": assignments,
+                "segments": updated_segments,
+                "created_at": datetime.now(UTC).isoformat(),
+            }
+        )
+        (temporary / "manifest.json").write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        temporary.replace(destination)
+    except RuntimeError as exc:
+        shutil.rmtree(temporary, ignore_errors=True)
+        message = str(exc)
+        status = 503 if "not installed" in message or "not on PATH" in message else 422
+        raise VoiceGenerationError(
+            f"Voice regeneration failed for segment {segment_index}: {message}", status
+        ) from exc
+    except Exception as exc:
+        shutil.rmtree(temporary, ignore_errors=True)
+        raise VoiceGenerationError(
+            f"Voice regeneration failed for segment {segment_index}: {exc}", 422
+        ) from exc
+
+    return {
+        **manifest,
+        "artifact_directory": str(destination),
+        "status": "voice_segment_regenerated",
+    }
 
 
 def list_voice_revisions(media_id: str) -> list[dict[str, object]]:
