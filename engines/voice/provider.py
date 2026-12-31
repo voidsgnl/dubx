@@ -11,7 +11,9 @@ from typing import Protocol
 class VoiceProvider(Protocol):
     name: str
 
-    def synthesize(self, text: str, *, voice_model: Path, output_path: Path) -> dict[str, object]: ...
+    def synthesize(
+        self, text: str, *, voice_model: Path, output_path: Path
+    ) -> dict[str, object]: ...
 
 
 class PiperVoiceProvider:
@@ -39,7 +41,8 @@ class PiperVoiceProvider:
             or not config_path.is_file()
         ):
             raise RuntimeError(
-                "The selected Piper voice requires both its .onnx model and matching .onnx.json configuration."
+                "The selected Piper voice requires both its .onnx model and matching "
+                ".onnx.json configuration."
             )
         output_path.parent.mkdir(parents=True, exist_ok=True)
         try:
