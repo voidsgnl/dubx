@@ -2,7 +2,7 @@
 
 AI-powered movie dubbing and localization studio. DUBX is being built as a modular media-processing pipeline for transcription, translation, voice generation, lip synchronization, and final audio/video rendering.
 
-> **Status:** early development. Source-video ingestion, FFmpeg audio preparation, local speech transcription, and a local speaker-diarization path are implemented. Translation, voice generation, and final dubbing are still in development.
+> **Status:** early development. Source-video ingestion, FFmpeg audio preparation, and local speech transcription are implemented. A local speaker-diarization path has been added and is awaiting runtime verification. Translation, voice generation, and final dubbing are still in development.
 
 ## Current capability
 
@@ -13,7 +13,7 @@ AI-powered movie dubbing and localization studio. DUBX is being built as a modul
 - Extract mono, 16 kHz PCM WAV audio from imported videos for speech processing.
 - Transcribe prepared audio locally with Faster-Whisper, returning timestamped segments and detected language.
 - Save each transcription as a separate JSON artifact so a later run does not overwrite an earlier transcript.
-- Run local speaker diarization and assign stable, per-transcript speaker IDs using temporal overlap.
+- Run local speaker diarization and assign per-revision speaker IDs using temporal overlap (runtime verification pending).
 
 ## Planned pipeline
 
