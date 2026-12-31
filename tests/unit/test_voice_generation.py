@@ -131,3 +131,48 @@ async def test_missing_voice_model_is_reported_without_creating_revision(
     with pytest.raises(service.VoiceGenerationError, match="not found"):
         await service.generate_translation_voices(media_id, translation_id, request)
     assert not (tmp_path / media_id / "artifacts" / "voice").exists()
+
+
+@pytest.mark.asyncio
+async def test_regenerating_one_segment_creates_child_and_preserves_other_audio(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
+    voice_root = tmp_path / "voices"
+    voice_root.mkdir()
+    for voice in ("voice-a", "voice-b"):
+        (voice_root / f"{voice}.onnx").write_bytes(b"model")
+        (voice_root / f"{voice}.onnx.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("DUBX_PIPER_VOICES", str(voice_root))
+    monkeypatch.setattr(service, "_get_provider", lambda: FakeVoiceProvider())
+    media_id, translation_id = make_translation(tmp_path)
+
+    original = await service.generate_translation_voices(
+        media_id,
+        translation_id,
+        VoiceGenerationRequest(
+            assignments=[
+                SpeakerVoiceAssignment(speaker_id="speaker_001", voice_id="voice-a"),
+                SpeakerVoiceAssignment(speaker_id="speaker_002", voice_id="voice-b"),
+            ]
+        ),
+    )
+    original_dir = Path(original["artifact_directory"])
+    untouched_before = (original_dir / "segment_00001.wav").read_bytes()
+
+    child = await service.regenerate_voice_segment(
+        media_id,
+        original["voice_revision_id"],
+        0,
+        service.VoiceSegmentRegenerationRequest(voice_id="voice-b"),
+    )
+
+    assert child["parent_voice_revision_id"] == original["voice_revision_id"]
+    assert child["segments"][0]["voice_id"] == "voice-b"
+    assert child["segments"][1]["voice_id"] == "voice-b"
+    child_dir = Path(child["artifact_directory"])
+    assert (child_dir / "segment_00001.wav").read_bytes() == untouched_before
+    assert (original_dir / "segment_00000.wav").is_file()
+    assert service.get_voice_revision(media_id, original["voice_revision_id"])[
+        "segments"
+    ][0]["voice_id"] == "voice-a"
