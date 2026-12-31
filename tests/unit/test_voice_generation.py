@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from core.voice import SpeakerVoiceAssignment, VoiceGenerationRequest
+from core.voice import DeliveryInstruction, SpeakerVoiceAssignment, VoiceGenerationRequest
 from engines.voice import service
 
 
@@ -211,7 +211,7 @@ async def test_pronunciation_overrides_are_applied_and_recorded(
         VoiceGenerationRequest(
             default_voice_id="voice-a",
             pronunciation_overrides={"Bonjour": "bon-ZHOOR"},
-            segment_delivery_overrides={0: service.DeliveryInstruction(speaking_rate=1.15)},
+            segment_delivery_overrides={0: DeliveryInstruction(speaking_rate=1.15)},
         ),
     )
 

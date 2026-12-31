@@ -96,7 +96,10 @@ def test_voice_generation_api_creates_per_segment_artifacts(tmp_path: Path, monk
     assert body["pronunciation_overrides"] == {"Bonjour": "bon-ZHOOR"}
     assert body["segments"][0]["delivery_instruction"]["emotion"] == "sad"
     assert body["segments"][0]["delivery_instruction"]["delivery"] == "soft"
-    assert body["segments"][0]["delivery_application"] == "speaking_rate_applied_emotion_delivery_metadata_only"
+    assert (
+        body["segments"][0]["delivery_application"]
+        == "speaking_rate_applied_emotion_delivery_metadata_only"
+    )
     assert body["segments"][0]["speaking_rate"] == 0.9
     assert body["segments"][0]["length_scale"] == 1.1111
     assert Path(body["artifact_directory"], body["segments"][0]["audio_file"]).is_file()
