@@ -268,7 +268,7 @@ A milestone is complete when:
 | Transcription and transcript review | Local provider, revision listing/retrieval/edit API implemented; verification pending |
 | Speaker diarization | Local pyannote adapter, overlap assignment, and API revision flow implemented; verification pending |
 | Translation | Local Argos provider, aligned segment translation, immutable revisions, edit API, and configurable fit review implemented; runtime verification, language-pair evaluation, and concise alternatives pending |
-| Voice generation | Local Piper provider, per-speaker voice assignments, pronunciation overrides, per-segment WAV artifacts, audio preview, immutable manifests, and single-segment regeneration implemented; runtime verification pending |
+| Voice generation | Local Piper provider, voice catalog, per-speaker assignments, pronunciation overrides, per-segment WAV artifacts, audio preview, immutable manifests, and single-segment regeneration implemented; runtime verification pending |
 | Lip synchronization | Not started |
 | Audio mixing | Not started |
 | Final rendering | Not started |
