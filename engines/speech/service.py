@@ -4,10 +4,11 @@ import asyncio
 import json
 import os
 import uuid
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 
-from core.speech import TranscriptResult
+from core.speech import TranscriptResult, TranscriptSegment
 from engines.media.audio import AudioExtractionError, _find_source
 from engines.speech.provider import FasterWhisperProvider, SpeechRecognitionProvider
 
@@ -55,17 +56,118 @@ async def transcribe_media(
     except Exception as exc:
         raise TranscriptionError(f"Speech transcription failed: {exc}") from exc
 
-    transcript_dir = project_dir / "artifacts" / "transcripts"
-    transcript_dir.mkdir(parents=True, exist_ok=True)
+    payload, destination = _save_revision(project_dir, result, parent_id=None)
+    return {**payload, "path": str(destination), "status": "transcribed"}
+
+
+def _project_dir(media_id: str) -> Path:
+    try:
+        project_dir, _ = _find_source(media_id)
+    except AudioExtractionError as exc:
+        raise TranscriptionError(str(exc), exc.status_code) from exc
+    return project_dir
+
+
+def _transcript_dir(project_dir: Path) -> Path:
+    directory = project_dir / "artifacts" / "transcripts"
+    if not directory.resolve().is_relative_to(project_dir.resolve()):
+        raise TranscriptionError("Invalid transcript path.", 400)
+    return directory
+
+
+def _save_revision(
+    project_dir: Path, result: TranscriptResult, *, parent_id: str | None
+) -> tuple[dict[str, object], Path]:
+    """Write a new revision file. Existing revisions are never modified."""
+    directory = _transcript_dir(project_dir)
+    directory.mkdir(parents=True, exist_ok=True)
     transcript_id = str(uuid.uuid4())
-    destination = transcript_dir / f"{transcript_id}.json"
-    temporary = transcript_dir / f".{transcript_id}.partial"
+    destination = directory / f"{transcript_id}.json"
+    temporary = directory / f".{transcript_id}.partial"
     payload = result.model_dump(mode="json")
     payload["transcript_id"] = transcript_id
+    payload["parent_id"] = parent_id
+    payload["created_at"] = datetime.now(UTC).isoformat()
     try:
         temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
         temporary.replace(destination)
     finally:
         temporary.unlink(missing_ok=True)
+    return payload, destination
 
-    return {**payload, "path": str(destination), "status": "transcribed"}
+
+def _read_revision(path: Path) -> tuple[TranscriptResult, dict[str, object]]:
+    """Return the validated transcript and its revision fields."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        revision = {
+            "transcript_id": data.pop("transcript_id"),
+            # Revisions written before editing existed lack these two fields.
+            "parent_id": data.pop("parent_id", None),
+            "created_at": data.pop("created_at", None),
+        }
+        return TranscriptResult.model_validate(data), revision
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise TranscriptionError("A stored transcript is unreadable.", 500) from exc
+
+
+def _find_revision(project_dir: Path, transcript_id: str) -> Path:
+    try:
+        canonical = str(uuid.UUID(transcript_id))
+    except ValueError as exc:
+        raise TranscriptionError("Invalid transcript identifier.", 400) from exc
+    if canonical != transcript_id:
+        raise TranscriptionError("Invalid transcript identifier.", 400)
+
+    directory = _transcript_dir(project_dir)
+    path = directory / f"{canonical}.json"
+    if not path.is_file():
+        raise TranscriptionError("Transcript not found.", 404)
+    if not path.resolve().is_relative_to(directory.resolve()):
+        raise TranscriptionError("Invalid transcript path.", 400)
+    return path
+
+
+def list_transcripts(media_id: str) -> list[dict[str, object]]:
+    """Summaries of every revision, oldest first."""
+    project_dir = _project_dir(media_id)
+    summaries = []
+    for path in _transcript_dir(project_dir).glob("*.json"):
+        result, revision = _read_revision(_find_revision(project_dir, path.stem))
+        summaries.append(
+            {**revision, "language": result.language, "segment_count": len(result.segments)}
+        )
+    return sorted(summaries, key=lambda item: (item["created_at"] or "", item["transcript_id"]))
+
+
+def get_transcript(media_id: str, transcript_id: str) -> dict[str, object]:
+    project_dir = _project_dir(media_id)
+    result, revision = _read_revision(_find_revision(project_dir, transcript_id))
+    return {**result.model_dump(mode="json"), **revision}
+
+
+def revise_transcript(
+    media_id: str, transcript_id: str, segments: list[TranscriptSegment]
+) -> dict[str, object]:
+    """Save edited segments as a new revision of an existing transcript."""
+    project_dir = _project_dir(media_id)
+    parent, _ = _read_revision(_find_revision(project_dir, transcript_id))
+
+    starts = [segment.start for segment in segments]
+    if starts != sorted(starts):
+        raise TranscriptionError("Segments must be ordered by start time.")
+    # Small tolerance for recognizer rounding past the end of the audio.
+    limit = parent.duration_seconds + 0.5
+    if parent.duration_seconds > 0 and any(segment.end > limit for segment in segments):
+        raise TranscriptionError("A segment ends after the audio does.")
+
+    # Confidence is server-owned: keep it only where timing and text are unchanged.
+    known = {(s.start, s.end, s.text): s.confidence for s in parent.segments}
+    edited = [
+        s.model_copy(update={"confidence": known.get((s.start, s.end, s.text))})
+        for s in segments
+    ]
+    payload, _ = _save_revision(
+        project_dir, parent.model_copy(update={"segments": edited}), parent_id=transcript_id
+    )
+    return payload

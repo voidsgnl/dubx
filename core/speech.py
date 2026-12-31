@@ -6,10 +6,12 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 class TranscriptSegment(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    start: float = Field(ge=0)
-    end: float = Field(gt=0)
+    start: float = Field(ge=0, allow_inf_nan=False)
+    end: float = Field(gt=0, allow_inf_nan=False)
     text: str
     speaker_id: str | None = None
+    # Recognizer estimate; None for legacy or manually edited segments.
+    confidence: float | None = Field(default=None, ge=0, le=1)
 
     @model_validator(mode="after")
     def validate_time_range(self) -> "TranscriptSegment":
@@ -28,4 +30,12 @@ class TranscriptResult(BaseModel):
     language_probability: float | None = Field(default=None, ge=0, le=1)
     duration_seconds: float
     model: str
+    segments: list[TranscriptSegment]
+
+
+class TranscriptEdit(BaseModel):
+    """Full replacement segment list for a new transcript revision."""
+
+    model_config = ConfigDict(extra="forbid")
+
     segments: list[TranscriptSegment]

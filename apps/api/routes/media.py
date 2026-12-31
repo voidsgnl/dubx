@@ -2,9 +2,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
 
+from core.speech import TranscriptEdit
 from engines.media.audio import AudioExtractionError, extract_audio
 from engines.media.service import MediaImportError, import_media
-from engines.speech.service import TranscriptionError, transcribe_media
+from engines.speech.service import (
+    TranscriptionError,
+    get_transcript,
+    list_transcripts,
+    revise_transcript,
+    transcribe_media,
+)
 
 router = APIRouter(prefix="/media", tags=["media"])
 
@@ -42,5 +49,35 @@ async def transcribe_source_audio(
 ) -> dict[str, object]:
     try:
         return await transcribe_media(media_id, language=language)
+    except TranscriptionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.get("/{media_id}/transcripts", summary="List transcript revisions")
+def list_media_transcripts(media_id: str) -> list[dict[str, object]]:
+    try:
+        return list_transcripts(media_id)
+    except TranscriptionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.get("/{media_id}/transcripts/{transcript_id}", summary="Get a transcript revision")
+def get_media_transcript(media_id: str, transcript_id: str) -> dict[str, object]:
+    try:
+        return get_transcript(media_id, transcript_id)
+    except TranscriptionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post(
+    "/{media_id}/transcripts/{transcript_id}/revisions",
+    status_code=status.HTTP_201_CREATED,
+    summary="Save an edited transcript as a new revision",
+)
+def revise_media_transcript(
+    media_id: str, transcript_id: str, edit: TranscriptEdit
+) -> dict[str, object]:
+    try:
+        return revise_transcript(media_id, transcript_id, edit.segments)
     except TranscriptionError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc

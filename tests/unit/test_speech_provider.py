@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from engines.speech.provider import FasterWhisperProvider
 
 
@@ -9,6 +11,7 @@ def test_provider_normalizes_segments_without_loading_model() -> None:
             self.start = start
             self.end = end
             self.text = text
+            self.avg_logprob = -0.5
 
     class FakeInfo:
         language = "en"
@@ -32,10 +35,10 @@ def test_provider_normalizes_segments_without_loading_model() -> None:
     assert [segment.text for segment in result.segments] == ["Hello", "world"]
     assert result.segments[0].start == 0
     assert result.language == "en"
+    assert result.segments[0].confidence == pytest.approx(0.6065, abs=1e-4)
 
 
 def test_transcript_segment_rejects_invalid_time_range() -> None:
-    import pytest
     from pydantic import ValidationError
 
     from core.speech import TranscriptSegment

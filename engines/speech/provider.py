@@ -1,5 +1,6 @@
 """Provider contract and local Faster-Whisper implementation."""
 
+import math
 from pathlib import Path
 from typing import Protocol
 
@@ -63,8 +64,16 @@ class FasterWhisperProvider:
             end = max(start, float(segment.end))
             if end <= start:
                 continue
+            logprob = getattr(segment, "avg_logprob", None)
+            confidence = None if logprob is None else math.exp(min(0.0, float(logprob)))
             normalized.append(
-                {"start": start, "end": end, "text": text, "speaker_id": None}
+                {
+                    "start": start,
+                    "end": end,
+                    "text": text,
+                    "speaker_id": None,
+                    "confidence": confidence,
+                }
             )
 
         return TranscriptResult(
