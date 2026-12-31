@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from apps.api.routes.health import router as health_router
 from apps.api.routes.media import router as media_router
+from apps.api.routes.translations import router as translations_router
 
 app = FastAPI(
     title="DUBX API",
@@ -11,3 +12,4 @@ app = FastAPI(
 
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(media_router, prefix="/api/v1")
+app.include_router(translations_router, prefix="/api/v1")
