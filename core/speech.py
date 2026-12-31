@@ -1,4 +1,4 @@
-"""Shared speech-recognition domain models."""
+"""Shared speech-recognition and diarization domain models."""
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -10,7 +10,6 @@ class TranscriptSegment(BaseModel):
     end: float = Field(gt=0, allow_inf_nan=False)
     text: str
     speaker_id: str | None = None
-    # Recognizer estimate; None for legacy or manually edited segments.
     confidence: float | None = Field(default=None, ge=0, le=1)
 
     @model_validator(mode="after")
@@ -22,6 +21,13 @@ class TranscriptSegment(BaseModel):
         return self
 
 
+class TranscriptSpeaker(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    speaker_id: str
+    label: str
+
+
 class TranscriptResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -31,6 +37,7 @@ class TranscriptResult(BaseModel):
     duration_seconds: float
     model: str
     segments: list[TranscriptSegment]
+    speakers: list[TranscriptSpeaker] = Field(default_factory=list)
 
 
 class TranscriptEdit(BaseModel):
