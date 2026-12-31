@@ -74,6 +74,11 @@ async def generate_translation_voices(
         for segment in translation["segments"]
         if segment["speaker_id"] is not None
     }
+    unknown = sorted(assignments.keys() - required_speakers)
+    if unknown:
+        raise VoiceGenerationError(
+            f"Voice assignments reference unknown speakers: {', '.join(unknown)}", 422
+        )
     missing = sorted(required_speakers - assignments.keys())
     if missing and request.default_voice_id is None:
         raise VoiceGenerationError(
