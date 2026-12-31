@@ -87,3 +87,8 @@ async def test_diarization_saves_speaker_assignments_as_child_revision(
     assert result["segments"][0]["speaker_id"] == "speaker_001"
     assert result["segments"][1]["speaker_id"] == "speaker_002"
     assert len(result["speakers"]) == 2
+
+    stored = service.transcript_service.get_transcript(
+        media_id, str(result["transcript_id"])
+    )
+    assert stored["speakers"][0]["speaker_id"] == "speaker_001"
