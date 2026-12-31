@@ -222,7 +222,7 @@ Improve scale, language coverage, extensibility, and reliability.
 
 **Continue Phase 5: Dialogue adaptation and translation verification.**
 
-The local Argos adapter, translation API, immutable revision storage, and edit-alignment validation are implemented. Install the optional dependency with `uv sync --extra translation --group dev` and install the required Argos language packages. Next, run the unit and API tests, evaluate real language-pair output, and implement duration-aware dialogue adaptation that can suggest or produce concise alternatives without changing source segment timing or speaker identity.
+The local Argos adapter, translation API, immutable revision storage, and edit-alignment validation are implemented. Install the optional dependency with `uv sync --extra translation --group dev` and install the required Argos language packages. Next, run the unit and API tests, evaluate real language-pair output, and calibrate speaking-rate defaults by language and scene type. The optional Ollama adaptation endpoint is now implemented and creates immutable child revisions after validating the generated character budget.
 
 ## 5. Architecture direction
 
