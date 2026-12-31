@@ -11,3 +11,5 @@ async def import_source(file: UploadFile = File(...)) -> dict[str, object]:
         return await import_media(file)
     except MediaImportError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    finally:
+        await file.close()
