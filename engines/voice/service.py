@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 
-from core.voice import VoiceGenerationRequest, VoiceSegmentRegenerationRequest
+from core.voice import DeliveryInstruction, VoiceGenerationRequest, VoiceSegmentRegenerationRequest
 from engines.media.audio import AudioExtractionError, _find_source
 from engines.translation.service import TranslationError, get_translation
 from engines.voice.provider import PiperVoiceProvider, VoiceProvider
@@ -56,6 +56,18 @@ def _voice_model(voice_id: str) -> Path:
             404,
         )
     return model
+
+
+def _delivery_for_segment(
+    request: VoiceGenerationRequest, segment: dict[str, object], index: int
+) -> dict[str, object]:
+    """Resolve segment > speaker > default delivery precedence."""
+    instruction = request.segment_delivery_overrides.get(index)
+    if instruction is None and segment.get("speaker_id") is not None:
+        instruction = request.speaker_delivery_overrides.get(str(segment["speaker_id"]))
+    if instruction is None:
+        instruction = request.default_delivery
+    return instruction.model_dump()
 
 
 def _apply_pronunciation(text: str, overrides: dict[str, str]) -> str:
@@ -104,6 +116,16 @@ async def generate_translation_voices(
         raise VoiceGenerationError(
             f"Voice assignments reference unknown speakers: {', '.join(unknown)}", 422
         )
+    unknown_delivery_speakers = sorted(request.speaker_delivery_overrides.keys() - required_speakers)
+    if unknown_delivery_speakers:
+        raise VoiceGenerationError(
+            "Delivery instructions reference unknown speakers: "
+            + ", ".join(unknown_delivery_speakers),
+            422,
+        )
+    if any(index >= len(translation["segments"]) for index in request.segment_delivery_overrides):
+        raise VoiceGenerationError("Delivery instructions reference an unknown segment.", 422)
+
     missing = sorted(required_speakers - assignments.keys())
     if missing and request.default_voice_id is None:
         raise VoiceGenerationError(
@@ -175,6 +197,8 @@ async def generate_translation_voices(
                     ),
                     "speaker_id": segment["speaker_id"],
                     "voice_id": voice_id,
+                    "delivery_instruction": _delivery_for_segment(request, segment, index),
+                    "delivery_application": "metadata_only",
                     "audio_file": filename,
                     **audio_metadata,
                 }
@@ -190,6 +214,14 @@ async def generate_translation_voices(
             "segment_voice_overrides": {},
             "pronunciation_overrides": request.pronunciation_overrides,
             "default_voice_id": request.default_voice_id,
+            "default_delivery": request.default_delivery.model_dump(),
+            "speaker_delivery_overrides": {
+                key: value.model_dump() for key, value in request.speaker_delivery_overrides.items()
+            },
+            "segment_delivery_overrides": {
+                str(key): value.model_dump()
+                for key, value in request.segment_delivery_overrides.items()
+            },
             "segments": output_segments,
             "created_at": datetime.now(UTC).isoformat(),
         }
@@ -300,6 +332,12 @@ async def regenerate_voice_segment(
         updated_segments[segment_index] = {
             **updated_segments[segment_index],
             "voice_id": voice_id,
+            "delivery_instruction": (
+                request.delivery.model_dump()
+                if request.delivery is not None
+                else updated_segments[segment_index].get("delivery_instruction", {})
+            ),
+            "delivery_application": "metadata_only",
             "synthesis_text": synthesis_text,
             **audio_metadata,
         }
@@ -360,6 +398,50 @@ def list_voice_revisions(media_id: str) -> list[dict[str, object]]:
             }
         )
     return sorted(revisions, key=lambda item: item["created_at"])
+
+
+def analyze_voice_timing(
+    media_id: str, revision_id: str, tolerance_ratio: float = 0.10
+) -> dict[str, object]:
+    """Compare generated WAV durations with their original dialogue windows."""
+    if not 0.0 <= tolerance_ratio <= 0.5:
+        raise VoiceGenerationError("Timing tolerance must be between 0 and 0.5.", 422)
+    revision = get_voice_revision(media_id, revision_id)
+    results = []
+    for index, segment in enumerate(revision["segments"]):
+        target = float(segment["end"]) - float(segment["start"])
+        generated = float(segment["duration_seconds"])
+        if target <= 0 or generated <= 0:
+            raise VoiceGenerationError(
+                f"Segment {index} has invalid source or generated duration.", 500
+            )
+        delta = generated - target
+        ratio = generated / target
+        if abs(ratio - 1.0) <= tolerance_ratio:
+            fit = "fits"
+        elif ratio < 1.0:
+            fit = "too_short"
+        else:
+            fit = "too_long"
+        results.append(
+            {
+                "segment_index": index,
+                "speaker_id": segment.get("speaker_id"),
+                "target_duration_seconds": round(target, 4),
+                "generated_duration_seconds": round(generated, 4),
+                "difference_seconds": round(delta, 4),
+                "duration_ratio": round(ratio, 4),
+                "fit": fit,
+                "tolerance_ratio": tolerance_ratio,
+            }
+        )
+    return {
+        "media_id": media_id,
+        "voice_revision_id": revision_id,
+        "segment_count": len(results),
+        "within_tolerance_count": sum(item["fit"] == "fits" for item in results),
+        "segments": results,
+    }
 
 
 def get_voice_segment_audio(media_id: str, revision_id: str, segment_index: int) -> Path:
