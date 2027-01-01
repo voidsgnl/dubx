@@ -32,6 +32,15 @@ The endpoint validates the stream index against the selected media, rejects unsu
 - Cue order and timestamps are preserved; overlapping cues are allowed.
 - ASS styling is reduced to readable text in the normalized cue view.
 
+## Subtitle-derived transcript revisions
+
+- `GET /api/v1/media/{media_id}/subtitles` lists external and embedded subtitle imports.
+- `POST /api/v1/media/{media_id}/subtitles/{subtitle_id}/transcript` creates a new immutable transcript revision from the selected import.
+- Each transcript stores track-level `source_kind` and `source_subtitle_id`; each derived segment stores `source_kind`, `source_subtitle_id` and `source_cue_id`.
+- The original subtitle artifact and source bytes are never modified.
+- Editing a transcript creates a child revision. Cue provenance is retained only for segments whose timing and text are unchanged; client-supplied provenance is not trusted.
+- The transcript revision uses the imported media duration and rejects cues extending more than 0.5 seconds beyond it.
+
 ## Boundaries
 
-This milestone does not yet create transcript revisions from subtitle cues, align subtitles against audio, compare tracks for accuracy, or provide Studio controls. Subtitle text is a candidate dialogue source, not a verified transcript. Runtime tests and FFmpeg integration verification remain pending.
+Subtitle-derived transcripts are candidates for dialogue, not verified speech. Audio alignment, missing/mistimed cue detection, transcript review controls and automatic fallback transcription for uncovered intervals remain follow-up work. Runtime tests and FFmpeg integration verification remain pending.
