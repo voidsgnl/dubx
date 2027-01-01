@@ -11,6 +11,7 @@ from pathlib import Path
 from core.speech import TranscriptResult, TranscriptSegment, TranscriptSpeaker
 from engines.media.audio import AudioExtractionError, _find_source
 from engines.speech.provider import FasterWhisperProvider, SpeechRecognitionProvider
+from engines.projects.repository import ProjectNotFoundError, get_media
 
 
 class TranscriptionError(Exception):
@@ -249,13 +250,9 @@ def create_transcript_from_subtitle(media_id: str, subtitle_id: str) -> dict[str
         raise TranscriptionError("Subtitle cues are not ordered by start time.", 422)
 
     try:
-        from core.projects import MediaAsset
-        from engines.projects.repository import get_media
         asset = get_media(uuid.UUID(media_id))
-    except (ValueError, Exception) as exc:
-        if isinstance(exc, TranscriptionError):
-            raise
-        raise TranscriptionError("Could not retrieve source media metadata.", 500) from exc
+    except (ValueError, ProjectNotFoundError) as exc:
+        raise TranscriptionError("Could not retrieve source media metadata.", 404) from exc
 
     if asset.duration_seconds > 0 and any(
         segment.end > asset.duration_seconds + 0.5 for segment in segments
@@ -268,10 +265,8 @@ def create_transcript_from_subtitle(media_id: str, subtitle_id: str) -> dict[str
         duration_seconds=asset.duration_seconds,
         model="subtitle-import",
         segments=segments,
+        source_kind="subtitle",
+        source_subtitle_id=canonical_id,
     )
     payload, destination = _save_revision(project_dir, result, parent_id=None)
-    payload["source_kind"] = "subtitle"
-    payload["source_subtitle_id"] = canonical_id
-    # Rewrite only this newly created revision to include track-level provenance.
-    destination.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     return {**payload, "path": str(destination), "status": "created_from_subtitle"}
