@@ -179,3 +179,99 @@ def revise_transcript(
     )
     payload, _ = _save_revision(project_dir, updated, parent_id=transcript_id)
     return payload
+
+
+def list_subtitle_imports(media_id: str) -> list[dict[str, object]]:
+    """List imported subtitle sources available to seed transcript revisions."""
+    project_dir = _project_dir(media_id)
+    directory = project_dir / "artifacts" / "subtitles"
+    if not directory.exists():
+        return []
+    summaries: list[dict[str, object]] = []
+    for path in sorted(directory.glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if data.get("media_id") != media_id:
+                continue
+            summaries.append({
+                "subtitle_id": data["subtitle_id"],
+                "filename": data.get("filename"),
+                "format": data.get("format"),
+                "language": data.get("language"),
+                "cue_count": data.get("cue_count", len(data.get("cues", []))),
+                "source_stream_index": data.get("source_stream_index"),
+                "title": data.get("title"),
+            })
+        except (OSError, ValueError, KeyError, TypeError):
+            # A damaged artifact should not prevent other valid imports from listing.
+            continue
+    return summaries
+
+
+def create_transcript_from_subtitle(media_id: str, subtitle_id: str) -> dict[str, object]:
+    """Create a new immutable transcript revision from one imported subtitle track."""
+    project_dir = _project_dir(media_id)
+    try:
+        canonical_id = str(uuid.UUID(subtitle_id))
+    except ValueError as exc:
+        raise TranscriptionError("Invalid subtitle identifier.", 400) from exc
+    if canonical_id != subtitle_id:
+        raise TranscriptionError("Invalid subtitle identifier.", 400)
+
+    directory = project_dir / "artifacts" / "subtitles"
+    path = directory / f"{canonical_id}.json"
+    if not path.is_file() or not path.resolve().is_relative_to(directory.resolve()):
+        raise TranscriptionError("Subtitle import not found.", 404)
+    try:
+        subtitle = json.loads(path.read_text(encoding="utf-8"))
+        if subtitle.get("media_id") != media_id or subtitle.get("subtitle_id") != canonical_id:
+            raise TranscriptionError("Subtitle import does not belong to this media.", 404)
+        cues = subtitle.get("cues")
+        if not isinstance(cues, list) or not cues:
+            raise TranscriptionError("Subtitle import contains no dialogue cues.", 422)
+        segments = [
+            TranscriptSegment(
+                start=cue["start"],
+                end=cue["end"],
+                text=cue["text"],
+                source_kind="subtitle",
+                source_subtitle_id=canonical_id,
+                source_cue_id=cue["cue_id"],
+            )
+            for cue in cues
+        ]
+    except TranscriptionError:
+        raise
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise TranscriptionError("Stored subtitle import is unreadable.", 500) from exc
+
+    if [segment.start for segment in segments] != sorted(segment.start for segment in segments):
+        raise TranscriptionError("Subtitle cues are not ordered by start time.", 422)
+
+    try:
+        from core.projects import MediaAsset
+        from engines.projects.repository import get_media
+        asset = get_media(uuid.UUID(media_id))
+    except (ValueError, Exception) as exc:
+        if isinstance(exc, TranscriptionError):
+            raise
+        raise TranscriptionError("Could not retrieve source media metadata.", 500) from exc
+
+    if asset.duration_seconds > 0 and any(
+        segment.end > asset.duration_seconds + 0.5 for segment in segments
+    ):
+        raise TranscriptionError("A subtitle cue ends beyond the source media duration.", 422)
+
+    result = TranscriptResult(
+        media_id=media_id,
+        language=subtitle.get("language"),
+        duration_seconds=asset.duration_seconds,
+        model="subtitle-import",
+        segments=segments,
+    )
+    payload, destination = _save_revision(project_dir, result, parent_id=None)
+    payload["source_kind"] = "subtitle"
+    payload["source_subtitle_id"] = canonical_id
+    # Rewrite only this newly created revision to include track-level provenance.
+    destination.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {**payload, "path": str(destination), "status": "created_from_subtitle"}
