@@ -118,9 +118,8 @@ Mixes are immutable revisions. `GET /api/v1/media/{media_id}/mixes/{mix_id}` ret
 - `POST /api/v1/projects` — create a project; `GET /api/v1/projects` — list projects.
 - `GET/PATCH /api/v1/projects/{project_id}` — retrieve, update, or archive a project.
 - `GET /api/v1/projects/{project_id}/media` — list a project’s imported media.
-- `POST /api/v1/media/import?project_id={project_id}` — import into an existing project; omit the query parameter to auto-create a project.
+- `POST /api/v1/media/import` — multipart upload using the `file` field. Supported formats: MP4, MKV, MOV, WebM, M4V, and AVI; maximum size 2 GiB. An optional `project_id` query parameter associates the upload with an existing project; omit it to create a project automatically.
 - `GET /api/v1/media/{media_id}` — retrieve imported media metadata.
-- `POST /api/v1/media/import` — multipart upload using the `file` field. Supported formats: MP4, MKV, MOV, WebM, M4V, and AVI. Maximum upload size: 2 GiB.
 - `POST /api/v1/media/{media_id}/audio` — extract the first audio stream to `artifacts/audio/speech.wav` in the asset's project and return its metadata. Running it again replaces only that file. Errors: 400 invalid identifier, 404 unknown media, 422 no audio or failed extraction, 503 FFmpeg unavailable, 504 timeout.
 - `POST /api/v1/media/{media_id}/transcript` — transcribe the prepared WAV and save a new JSON transcript revision under `artifacts/transcripts/`. Optional query parameter: `language` (for example, `?language=en`). Requires the `speech` extra and a prepared audio artifact. Errors: 400 invalid media path, 404 unknown media, 409 audio not extracted, 503 speech engine not installed, 422 transcription failure.
 - `GET /api/v1/media/{media_id}/transcripts` — list transcript revision summaries, oldest first.

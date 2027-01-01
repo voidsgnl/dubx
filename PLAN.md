@@ -286,7 +286,7 @@ A milestone is complete when:
 | Area | Current state |
 |---|---|
 | Repository scaffold | Implemented |
-| Shared project, media-asset, and processing-job contracts | Implemented; persistence and API integration remain outstanding |
+| Shared project, media-asset, and processing-job contracts | Implemented and integrated with SQLite project/media APIs |
 | FastAPI application | Implemented |
 | Health endpoint | Implemented |
 | Video import endpoint | Implemented; creates or associates a persistent project/media record |

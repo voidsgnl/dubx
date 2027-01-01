@@ -119,7 +119,7 @@ async def import_media(upload: UploadFile, *, project_id: str | None = None) -> 
         try:
             register_media(
                 asset,
-                new_project_name=(Path(filename).stem.strip()[:160] or "Untitled project") if created_project else None,
+                new_project_name=(\n                    Path(filename).stem.strip()[:160] or "Untitled project"\n                ) if created_project else None,
             )
         except ProjectNotFoundError as exc:
             raise MediaImportError(str(exc), 404) from exc
