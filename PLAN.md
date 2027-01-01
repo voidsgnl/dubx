@@ -62,13 +62,17 @@ Allow users to import source videos and inspect their technical properties.
 - [x] Store imported files in isolated project directories.
 - [x] Inspect media streams and metadata with FFprobe.
 - [x] Clean up incomplete imports and close uploaded files on all API outcomes.
-- [ ] Persist project and media-asset metadata beyond the lifetime of the API process.
-- [ ] Add media listing and retrieval endpoints.
+- [x] Persist project and media-asset metadata in a local SQLite catalogue.
+- [x] Add project creation, listing, retrieval, update/archive, and project media-list endpoints.
+- [x] Add media metadata retrieval and associate uploads with a project (auto-create one when omitted).
 - [ ] Add stronger content validation and clear media error reporting.\n- [ ] Discover and extract embedded subtitle streams; accept external SRT, WebVTT, and ASS/SSA subtitle files.
 
 **Current API:**
 - `GET /api/v1/health`
-- `POST /api/v1/media/import`
+- `POST /api/v1/projects`, `GET /api/v1/projects`, `GET/PATCH /api/v1/projects/{project_id}`
+- `GET /api/v1/projects/{project_id}/media`
+- `POST /api/v1/media/import?project_id={project_id}` (project ID optional; omitted creates a project)
+- `GET /api/v1/media/{media_id}`
 - `POST /api/v1/media/{media_id}/audio`
 
 **Completion criteria:** A user can import a valid video, retrieve its project/asset information, and reliably manage the imported source without modifying it.
@@ -275,7 +279,7 @@ A milestone is complete when:
 | Repository scaffold | Implemented |\n| Shared project, media-asset, and processing-job contracts | Implemented; persistence and API integration remain outstanding |
 | FastAPI application | Implemented |
 | Health endpoint | Implemented |
-| Video import endpoint | Implemented |
+| Video import endpoint | Implemented; creates or associates a persistent project/media record |\n| SQLite project/media catalogue | Implemented; project CRUD/list/archive and media listing/retrieval APIs |
 | Upload validation and storage | Implemented |
 | FFprobe media inspection | Implemented |
 | Audio extraction | Implemented |

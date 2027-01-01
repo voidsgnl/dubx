@@ -1,6 +1,7 @@
 """SQLite persistence for project and imported-media metadata."""
 import os
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 from uuid import UUID
 
@@ -37,8 +38,17 @@ def _connect() -> sqlite3.Connection:
     return connection
 
 
+def _connection():
+    connection = _connect()
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()
+
+
 def initialize_database() -> None:
-    with _connect() as db:
+    with _connection() as db:
         db.execute("""CREATE TABLE IF NOT EXISTS projects (
             project_id TEXT PRIMARY KEY,
             status TEXT NOT NULL,
@@ -58,7 +68,7 @@ def initialize_database() -> None:
 
 def create_project(project: Project) -> Project:
     initialize_database()
-    with _connect() as db:
+    with _connection() as db:
         db.execute(
             "INSERT INTO projects VALUES (?, ?, ?, ?)",
             (str(project.project_id), project.status, project.updated_at.isoformat(),
@@ -69,7 +79,7 @@ def create_project(project: Project) -> Project:
 
 def get_project(project_id: UUID) -> Project:
     initialize_database()
-    with _connect() as db:
+    with _connection() as db:
         row = db.execute(
             "SELECT payload FROM projects WHERE project_id = ?", (str(project_id),)
         ).fetchone()
@@ -80,7 +90,7 @@ def get_project(project_id: UUID) -> Project:
 
 def list_projects(*, limit: int = 50, offset: int = 0) -> list[Project]:
     initialize_database()
-    with _connect() as db:
+    with _connection() as db:
         rows = db.execute(
             "SELECT payload FROM projects ORDER BY updated_at DESC, project_id LIMIT ? OFFSET ?",
             (limit, offset),
@@ -90,7 +100,7 @@ def list_projects(*, limit: int = 50, offset: int = 0) -> list[Project]:
 
 def update_project(project: Project) -> Project:
     initialize_database()
-    with _connect() as db:
+    with _connection() as db:
         cursor = db.execute(
             """UPDATE projects SET status = ?, updated_at = ?, payload = ?
             WHERE project_id = ?""",
@@ -105,7 +115,7 @@ def update_project(project: Project) -> Project:
 def register_media(asset: MediaAsset, *, new_project_name: str | None = None) -> MediaAsset:
     """Register media; auto-created project and asset are committed atomically."""
     initialize_database()
-    with _connect() as db:
+    with _connection() as db:
         if new_project_name is not None:
             project = Project(project_id=asset.project_id, name=new_project_name)
             db.execute(
@@ -139,7 +149,7 @@ def register_media(asset: MediaAsset, *, new_project_name: str | None = None) ->
 
 def get_media(media_id: UUID) -> MediaAsset:
     initialize_database()
-    with _connect() as db:
+    with _connection() as db:
         row = db.execute(
             "SELECT payload FROM media_assets WHERE media_id = ?", (str(media_id),)
         ).fetchone()
@@ -150,7 +160,7 @@ def get_media(media_id: UUID) -> MediaAsset:
 
 def list_project_media(project_id: UUID, *, limit: int = 50, offset: int = 0) -> list[MediaAsset]:
     initialize_database()
-    with _connect() as db:
+    with _connection() as db:
         exists = db.execute(
             "SELECT 1 FROM projects WHERE project_id = ?", (str(project_id),)
         ).fetchone()
