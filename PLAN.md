@@ -29,7 +29,7 @@ The workflow should support:
 
 1. **Build working capabilities, not placeholders.** Each milestone should deliver executable functionality with tests.
 2. **Keep the architecture modular.** Engines should have clear interfaces so providers and models can be changed without rewriting the pipeline.
-3. **Keep processing local-first where practical.** Support CPU execution as a baseline, with optional acceleration and external providers.
+3. **Keep the application lightweight by default.** The local core owns media, subtitles, projects, editing, mixing, and rendering. AI intelligence is optional and API-first; no model weights, ML runtimes, or GPU are required by the standard installation.
 4. **Make long jobs manageable.** Pipeline jobs should report progress and support cancellation, failure reporting, retries, and checkpoints where appropriate.
 5. **Preserve source media.** Never overwrite the imported original; generated files belong in separate project artifact directories.
 6. **Make results reviewable.** Users should be able to inspect and correct transcripts, translations, speaker assignments, and timing before final rendering.
@@ -47,7 +47,7 @@ Establish the repository structure and the core application conventions.
 - [x] Create the modular project scaffold.
 - [x] Establish the Python project configuration and development scripts.
 - [x] Add initial API application structure and health endpoint.
-- [ ] Define shared project, media asset, job, and pipeline domain models.
+- [x] Define shared project, media asset, job, and pipeline domain models in `core/projects.py`.
 - [ ] Define stable interfaces for engines and providers.
 - [ ] Establish structured logging, configuration validation, and error conventions.
 
@@ -232,9 +232,11 @@ Improve scale, language coverage, extensibility, and reliability.
 
 ## 4. Immediate next milestone
 
-**Continue Phase 8: Lip synchronization.**
+**Complete Phase 1 — lightweight application foundation.**
 
-The shared segment contracts, initial backend evaluation, and host-side worker invocation/configuration boundary are in place. The adapter is ready to communicate with a separately provisioned worker, but the actual MuseTalk worker still needs to be implemented against a pinned upstream revision in a supported GPU environment. Next, implement a DUBX-maintained MuseTalk inference adapter against the pinned revision. It must add deterministic reviewed-face selection, reject ambiguous multi-face scenes, replace upstream shell-based FFmpeg calls with argument-safe subprocesses, and propagate failures reliably before connecting the worker to the host protocol. Separately, run the outstanding speech, diarization, translation, and Piper tests on a configured machine before treating those paths as runtime-verified.
+The product direction is now explicitly lightweight-first. The first shared project, media-asset, and processing-job contracts are implemented in `core/projects.py`. Next, complete stable provider/engine interfaces and configuration/error conventions without adding AI runtimes to the base install. Then complete local project/media persistence and listing before expanding subtitle ingestion.
+
+Do not prioritize a GPU worker or mandatory local AI inference path while the core application, lightweight media workflow, and provider API boundaries remain incomplete. Existing local AI adapters may remain as optional advanced integrations, but they must not become installation or runtime requirements.
 
 ## 5. Architecture direction
 
@@ -270,7 +272,7 @@ A milestone is complete when:
 
 | Area | Current state |
 |---|---|
-| Repository scaffold | Implemented |
+| Repository scaffold | Implemented |\n| Shared project, media-asset, and processing-job contracts | Implemented; persistence and API integration remain outstanding |
 | FastAPI application | Implemented |
 | Health endpoint | Implemented |
 | Video import endpoint | Implemented |

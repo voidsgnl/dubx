@@ -1,8 +1,23 @@
 # DUBX
 
-AI-powered movie dubbing and localization studio. DUBX is being built as a modular media-processing pipeline for transcription, translation, voice generation, lip synchronization, and final audio/video rendering.
+Lightweight movie dubbing and localization studio. DUBX keeps media management, subtitles, editing, audio processing, mixing, and rendering on the local machine while making AI-powered capabilities optional and provider-driven.
 
-> **Status:** early development. Source-video ingestion, FFmpeg audio preparation, local speech transcription, translation review, and the initial local voice-generation path are implemented. Speaker diarization and AI dialogue adaptation have code and tests but still need runtime verification. A provider-neutral lip-sync contract is now defined; no synchronization backend is bundled yet.
+> **Status:** early development. The API supports media ingestion, FFmpeg audio preparation, transcript and translation revisions, voice generation integrations, mixing, and standard video export. Existing local AI adapters are optional integrations, not requirements for the default installation. The lightweight architecture and provider API integrations are still being developed.
+
+## Lightweight by design
+
+DUBX must remain small and usable without downloading large AI models.
+
+- The standard application does not require local AI model weights, CUDA, PyTorch, or a GPU.
+- FFmpeg/FFprobe handle local media inspection, extraction, mixing, and rendering.
+- Subtitle parsing, project management, timeline editing, and manual review are local capabilities.
+- Speech recognition, diarization, translation, voice generation, and lip synchronization are optional provider-backed capabilities.
+- AI providers are configured independently and invoked only when needed.
+- External AI APIs require internet access and may charge per use; DUBX will not require a mandatory AI subscription.
+- Manual editing and local media workflows remain available offline where the operation does not require AI.
+
+See [the lightweight architecture decision](docs/lightweight-architecture.md) and [the subtitle workflow](docs/subtitle-workflow.md).
+
 
 ## Current capability
 
@@ -47,7 +62,7 @@ Subtitle parsing, stream discovery, cue normalization, basic timing checks, and 
 
 ## Development setup
 
-Requirements: Python 3.11+, FFmpeg (including `ffprobe`), `uv`, and the Piper CLI for local speech generation.
+Requirements: Python 3.11+, FFmpeg (including `ffprobe`), and `uv`. The standard setup does not install AI model runtimes or download model weights.
 
 Install the API and development dependencies:
 
@@ -55,31 +70,20 @@ Install the API and development dependencies:
 bash scripts/bootstrap.sh
 ```
 
-Install the optional local speech-recognition engine:
+The standard setup installs only the application and development dependencies. Do not install the `speech`, `diarization`, or `translation` extras unless you deliberately want to experiment with the optional local integrations described below.
 
-```bash
-uv sync --extra speech --extra diarization --extra translation --group dev
-```
+### Optional local AI integrations
 
-The first transcription run downloads the configured Faster-Whisper model. Defaults are `small`, CPU, and `int8`. Speaker diarization uses pyannote.audio and downloads its model on first use. Translation uses Argos Translate and requires the relevant language packages to be installed locally. Configure these with:
+The repository currently contains advanced local adapters. They are not part of the lightweight default installation:
 
-- `DUBX_WHISPER_MODEL` — model size/name (default: `small`).
-- `DUBX_WHISPER_DEVICE` — `cpu` or a supported accelerator (default: `cpu`).
-- `DUBX_WHISPER_COMPUTE_TYPE` — compute precision (default: `int8`).
-- `DUBX_DIARIZATION_MODEL` — Hugging Face pyannote model (default: `pyannote/speaker-diarization-community-1`).
-- `HF_TOKEN` — Hugging Face access token; accept the model's access conditions before use.
+- Faster-Whisper requires the `speech` extra and downloads a speech model on first use.
+- Pyannote requires the `diarization` extra, an accepted model, and a Hugging Face token.
+- Argos Translate requires the `translation` extra and separately installed language packages.
+- Ollama-based dialogue adaptation requires a separately installed Ollama runtime and a local model.
+- Piper voice generation requires the Piper CLI and separately downloaded voice files.
+- MuseTalk requires a separately provisioned GPU worker and model assets.
 
-Install Argos language packages for each source/target language pair you intend to use. The provider expects ISO language codes such as `en`, `fr`, and `es`; it does not download language packages automatically.
-
-For automatic dialogue adaptation, install and start [Ollama](https://ollama.com), then pull a local model:
-
-```bash
-ollama pull qwen2.5:3b
-```
-
-Configure `DUBX_OLLAMA_URL` (default: `http://127.0.0.1:11434`) and `DUBX_OLLAMA_MODEL` (default: `qwen2.5:3b`) if needed. The model is optional; translation and manual review continue to work without Ollama.
-
-For local voice generation, install the Piper command-line application and download Piper voice model files separately. Place each voice's `.onnx` model and matching `.onnx.json` configuration in `models/voices/piper/`. The voice ID used by the API is the model filename without `.onnx` (for example, `en_US-lessac-medium`). Configure `DUBX_PIPER_VOICES` to use another directory and `DUBX_PIPER_EXECUTABLE` if the Piper executable is not named `piper`. Model weights are not stored in Git.
+These integrations may be used for development or advanced self-hosting, but they must remain opt-in and must not be pulled into the default application package. The intended normal path for AI capabilities is through replaceable external API providers. Provider API adapters and usage/cost reporting are not yet complete.
 
 Start the API:
 
