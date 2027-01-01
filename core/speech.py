@@ -1,5 +1,7 @@
 """Shared speech-recognition and diarization domain models."""
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
@@ -11,6 +13,9 @@ class TranscriptSegment(BaseModel):
     text: str
     speaker_id: str | None = None
     confidence: float | None = Field(default=None, ge=0, le=1)
+    source_kind: Literal["speech_recognition", "subtitle"] | None = None
+    source_subtitle_id: str | None = None
+    source_cue_id: str | None = None
 
     @model_validator(mode="after")
     def validate_time_range(self) -> "TranscriptSegment":
