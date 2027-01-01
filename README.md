@@ -34,12 +34,15 @@ This API setting is now available to the future Studio toggle and pipeline orche
 
 ## Planned pipeline
 
-1. Separate dialogue from music and effects.
-2. Transcribe speech and identify speakers.
-3. Translate and adapt dialogue to fit timing.
-4. Generate voices with appropriate speaker authorization.
-5. Detect visible faces, review speaker-to-face matches, and synchronize supported dialogue segments.
-6. Mix and export the dubbed result.
+1. Inspect the media and discover embedded subtitle tracks; accept external SRT, WebVTT, and ASS/SSA files.
+2. Prefer usable subtitle cues as the initial dialogue text, parse them locally, and align/check their timing against the extracted audio.
+3. Use speech-to-text APIs only for missing, uncertain, or mismatched intervals (or for the full dialogue when no usable subtitles exist); identify speakers and retain reviewable transcript revisions.
+4. Translate and adapt dialogue to fit timing.
+5. Generate voices with appropriate speaker authorization.
+6. Detect visible faces, review speaker-to-face matches, and synchronize supported dialogue segments.
+7. Mix and export the dubbed result.
+
+Subtitle parsing, stream discovery, cue normalization, basic timing checks, and project management are local DUBX responsibilities. Subtitle content is not assumed to be a verbatim transcript; uncertain intervals must be flagged for review or optional API verification. See [the subtitle workflow](docs/subtitle-workflow.md).
 
 ## Development setup
 
