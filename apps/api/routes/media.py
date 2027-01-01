@@ -24,6 +24,8 @@ from engines.speech.service import (
     list_transcripts,
     revise_transcript,
     transcribe_media,
+    list_subtitle_imports,
+    create_transcript_from_subtitle,
 )
 
 router = APIRouter(prefix="/media", tags=["media"])
@@ -80,6 +82,29 @@ async def extract_media_embedded_subtitle(media_id: str, stream_index: int) -> d
     try:
         return await extract_embedded_subtitle(media_id, stream_index)
     except EmbeddedSubtitleError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.get(
+    "/{media_id}/subtitles",
+    summary="List imported subtitle tracks",
+)
+def list_media_subtitles(media_id: str) -> list[dict[str, object]]:
+    try:
+        return list_subtitle_imports(media_id)
+    except TranscriptionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post(
+    "/{media_id}/subtitles/{subtitle_id}/transcript",
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a transcript revision from an imported subtitle track",
+)
+def create_media_transcript_from_subtitle(media_id: str, subtitle_id: str) -> dict[str, object]:
+    try:
+        return create_transcript_from_subtitle(media_id, subtitle_id)
+    except TranscriptionError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
