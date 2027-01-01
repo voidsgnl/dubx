@@ -67,7 +67,7 @@ Allow users to import source videos and inspect their technical properties.
 - [x] Add project creation, listing, retrieval, update/archive, and project media-list endpoints.
 - [x] Add media metadata retrieval and associate uploads with a project (auto-create one when omitted).
 - [ ] Add stronger content validation and clear media error reporting.
-- [ ] Discover and extract embedded subtitle streams; accept external SRT, WebVTT, and ASS/SSA subtitle files.
+- [~] Import external SRT, WebVTT, ASS/SSA files and inspect/extract embedded text subtitle streams (API and parser implemented; runtime tests pending; bitmap subtitle formats are listed but cannot be converted to text).
 
 **Current API:**
 - `GET /api/v1/health`
@@ -75,6 +75,9 @@ Allow users to import source videos and inspect their technical properties.
 - `GET /api/v1/projects/{project_id}/media`
 - `POST /api/v1/media/import?project_id={project_id}` (project ID optional; omitted creates a project)
 - `GET /api/v1/media/{media_id}`
+- `POST /api/v1/media/{media_id}/subtitles/import?language={language}`
+- `GET /api/v1/media/{media_id}/subtitles/embedded`
+- `POST /api/v1/media/{media_id}/subtitles/embedded/{stream_index}/extract`
 - `POST /api/v1/media/{media_id}/audio`
 
 **Completion criteria:** A user can import a valid video, retrieve its project/asset information, and reliably manage the imported source without modifying it.
