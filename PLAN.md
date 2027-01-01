@@ -14,7 +14,7 @@ DUBX should let a user import a movie or video, create a localized version, revi
 
 The workflow should support:
 
-- Importing common video formats and organizing work into projects.
+- Importing common video formats and organizing work into projects.\n- Importing external subtitle files and discovering embedded subtitle tracks as a first-class dialogue source.
 - Extracting and inspecting audio and video streams.
 - Transcribing dialogue with accurate timestamps.
 - Detecting and managing individual speakers.
@@ -64,7 +64,7 @@ Allow users to import source videos and inspect their technical properties.
 - [x] Clean up incomplete imports and close uploaded files on all API outcomes.
 - [ ] Persist project and media-asset metadata beyond the lifetime of the API process.
 - [ ] Add media listing and retrieval endpoints.
-- [ ] Add stronger content validation and clear media error reporting.
+- [ ] Add stronger content validation and clear media error reporting.\n- [ ] Discover and extract embedded subtitle streams; accept external SRT, WebVTT, and ASS/SSA subtitle files.
 
 **Current API:**
 - `GET /api/v1/health`
@@ -94,7 +94,7 @@ Turn extracted audio into editable, timestamped dialogue.
 - [x] Define a provider-independent speech-recognition interface.
 - [x] Integrate an initial local Faster-Whisper transcription engine (optional dependency).
 - [x] Produce timestamped phrase-level segments.
-- [x] Enable voice-activity filtering to reduce non-speech segments.
+- [x] Enable voice-activity filtering to reduce non-speech segments.\n- [ ] Parse selected subtitle tracks locally and create immutable subtitle-derived transcript revisions with cue provenance.\n- [ ] Align subtitle cues against audio and flag missing, mistimed, or questionable intervals.\n- [ ] Prefer validated subtitles over full-movie transcription; use transcription APIs only for uncovered or uncertain intervals, or when no usable subtitles exist.
 - [~] Add speaker diarization and stable speaker identifiers (local pyannote provider, overlap-based segment assignment, and immutable revision API implemented; execution verification pending).
 - [~] Store immutable transcript revisions; add segment-level confidence metadata (implemented; verification pending).
 - [~] Expose transcript data through the API; listing, retrieval, and immutable edit revisions are implemented, while speaker management and verification remain pending.
@@ -253,7 +253,7 @@ Keep the processing engines independent and connect them through shared contract
 - `tests/` — unit, integration, contract, pipeline, performance, and end-to-end tests.
 - `docs/` — architecture, development, engine, provider, and API documentation.
 
-Use a provider abstraction where implementations genuinely differ. Avoid tying the core pipeline to one transcription, translation, or voice provider.
+Use a provider abstraction where implementations genuinely differ. Avoid tying the core pipeline to one transcription, translation, or voice provider.\n\n### Subtitle-first dialogue sourcing\n\nSubtitle ingestion is a first-class part of media preparation. DUBX should inspect embedded subtitle streams and accept external SRT, WebVTT, and ASS/SSA files. Parsing, normalization, cue provenance, basic audio timing checks, and transcript revision management are local SYS responsibilities. A selected, usable subtitle track is the preferred initial dialogue-text source; do not request full-movie AI transcription by default when subtitles are available. Use transcription/alignment APIs only for missing, uncertain, or mismatched intervals, or when no usable subtitles exist. Subtitles can paraphrase, omit speech, or contain timing errors, so they must be checked against audio and exposed for review rather than treated as guaranteed verbatim speech. See `docs/subtitle-workflow.md` for the full workflow and data rules. This is an approved design decision, not an implemented feature.
 
 ## 6. Definition of done
 
@@ -277,7 +277,7 @@ A milestone is complete when:
 | Upload validation and storage | Implemented |
 | FFprobe media inspection | Implemented |
 | Audio extraction | Implemented |
-| Transcription and transcript review | Local provider, revision listing/retrieval/edit API implemented; verification pending |
+| Subtitle ingestion | Product workflow documented; parsing, embedded-track extraction, alignment, and subtitle-derived transcript revisions planned |\n| Transcription and transcript review | Local provider, revision listing/retrieval/edit API implemented; verification pending; subtitle-first routing planned |
 | Speaker diarization | Local pyannote adapter, overlap assignment, and API revision flow implemented; verification pending |
 | Translation | Local Argos provider, aligned segment translation, immutable revisions, edit API, and configurable fit review implemented; runtime verification, language-pair evaluation, and concise alternatives pending |
 | Voice generation | Local Piper provider, voice catalog, per-speaker assignments, pronunciation overrides, per-segment WAV artifacts, audio preview, immutable manifests, single-segment regeneration, delivery metadata, and timing assessment implemented; runtime verification pending |
