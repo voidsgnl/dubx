@@ -294,7 +294,7 @@ A milestone is complete when:
 | Upload validation and storage | Implemented |
 | FFprobe media inspection | Implemented |
 | Audio extraction | Implemented |
-| Subtitle ingestion | External SRT, WebVTT, ASS and SSA parsing plus immutable import storage/API implemented; embedded-track extraction, alignment, and subtitle-derived transcript revisions planned |
+| Subtitle ingestion | External SRT, WebVTT, ASS and SSA parsing plus immutable import storage/API implemented; runtime tests pending; embedded-track extraction, alignment, and subtitle-derived transcript revisions planned |
 | Transcription and transcript review | Local provider, revision listing/retrieval/edit API implemented; verification pending; subtitle-first routing planned |
 | Speaker diarization | Local pyannote adapter, overlap assignment, and API revision flow implemented; verification pending |
 | Translation | Local Argos provider, aligned segment translation, immutable revisions, edit API, and configurable fit review implemented; runtime verification, language-pair evaluation, and concise alternatives pending |
@@ -358,9 +358,9 @@ Agents must distinguish clearly between tests that were run and tests that were 
 
 ### Subtitle ingestion implementation status
 
-- [x] Parse external SRT, WebVTT, ASS and SSA files locally without additional dependencies.
-- [x] Preserve imported source subtitle bytes separately from normalized cue artifacts.
-- [x] Expose external subtitle import through the media API with file-size, encoding, format and media-ID validation.
+- [~] Implement external SRT, WebVTT, ASS and SSA parsers locally; runtime tests pending.
+- [~] Implement immutable source-byte storage and separate normalized cue artifacts; runtime tests pending.
+- [~] Implement external subtitle import API with file-size, encoding, format and media-ID validation; API tests pending.
 - [ ] Discover and extract embedded subtitle streams.
 - [ ] Create immutable subtitle-derived transcript revisions and cue provenance links.
 - [ ] Add deterministic subtitle/audio alignment checks and review status.
