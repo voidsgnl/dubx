@@ -136,7 +136,8 @@ def list_transcripts(media_id: str) -> list[dict[str, object]]:
     for path in _transcript_dir(project_dir).glob("*.json"):
         result, revision = _read_revision(_find_revision(project_dir, path.stem))
         summaries.append(
-            {**revision, "language": result.language, "segment_count": len(result.segments)}
+            {**revision, "language": result.language, "segment_count": len(result.segments),
+             "source_kind": result.source_kind, "source_subtitle_id": result.source_subtitle_id}
         )
     return sorted(summaries, key=lambda item: (item["created_at"] or "", item["transcript_id"]))
 
@@ -166,10 +167,24 @@ def revise_transcript(
     if parent.duration_seconds > 0 and any(segment.end > limit for segment in segments):
         raise TranscriptionError("A segment ends after the audio does.")
 
-    # Confidence is server-owned: keep it only where timing and text are unchanged.
-    known = {(s.start, s.end, s.text): s.confidence for s in parent.segments}
+    # Confidence and source provenance are server-owned. Retain them only
+    # for segments that still exactly match a parent segment.
+    known = {
+        (s.start, s.end, s.text): {
+            "confidence": s.confidence,
+            "source_kind": s.source_kind,
+            "source_subtitle_id": s.source_subtitle_id,
+            "source_cue_id": s.source_cue_id,
+        }
+        for s in parent.segments
+    }
     edited = [
-        s.model_copy(update={"confidence": known.get((s.start, s.end, s.text))})
+        s.model_copy(update=known.get((s.start, s.end, s.text), {
+            "confidence": None,
+            "source_kind": None,
+            "source_subtitle_id": None,
+            "source_cue_id": None,
+        }))
         for s in segments
     ]
     updated = parent.model_copy(
