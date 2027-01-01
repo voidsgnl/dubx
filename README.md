@@ -7,7 +7,7 @@ AI-powered movie dubbing and localization studio. DUBX is being built as a modul
 ## Current capability
 
 - FastAPI service with a health endpoint.
-- Import supported video files into isolated project directories.
+- Import supported video files into isolated project directories.\n- Planned: import external SRT, WebVTT, and ASS/SSA subtitles or discover embedded subtitle streams, then use validated subtitle cues as the starting dialogue source.
 - Validate uploads and inspect media streams, duration, codecs, and format with FFprobe.
 - Keep imported source media separate from generated artifacts.
 - Extract mono, 16 kHz PCM WAV audio from imported videos for speech processing.
