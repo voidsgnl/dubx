@@ -36,7 +36,6 @@ def test_project_endpoints_return_404_for_unknown_project(
     assert response.status_code == 404
 
 
-
 def test_upload_registers_media_and_supports_project_assignment(
     tmp_path: Path, monkeypatch
 ) -> None:

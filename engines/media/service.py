@@ -70,6 +70,8 @@ async def _probe_media(path: Path) -> dict[str, Any]:
 async def import_media(upload: UploadFile, *, project_id: str | None = None) -> dict[str, Any]:
     filename = Path(upload.filename or "").name
     extension = Path(filename).suffix.lower()
+    if not filename or len(filename) > 255:
+        raise MediaImportError("Filename is missing or exceeds 255 characters.", 400)
     if extension not in ALLOWED_EXTENSIONS:
         raise MediaImportError(
             f"Unsupported file type '{extension or 'unknown'}'. Supported: {', '.join(sorted(ALLOWED_EXTENSIONS))}."
@@ -117,7 +119,7 @@ async def import_media(upload: UploadFile, *, project_id: str | None = None) -> 
         try:
             register_media(
                 asset,
-                new_project_name=Path(filename).stem if created_project else None,
+                new_project_name=(Path(filename).stem.strip()[:160] or "Untitled project") if created_project else None,
             )
         except ProjectNotFoundError as exc:
             raise MediaImportError(str(exc), 404) from exc
