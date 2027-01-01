@@ -43,6 +43,8 @@ class TranscriptResult(BaseModel):
     model: str
     segments: list[TranscriptSegment]
     speakers: list[TranscriptSpeaker] = Field(default_factory=list)
+    source_kind: Literal["speech_recognition", "subtitle"] | None = None
+    source_subtitle_id: str | None = None
 
 
 class TranscriptEdit(BaseModel):
