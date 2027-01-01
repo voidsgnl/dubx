@@ -14,7 +14,7 @@ from engines.media.settings import (
 )
 from engines.projects.repository import ProjectNotFoundError, get_media
 from engines.speaker.service import DiarizationError, diarize_transcript
-from engines.subtitles.service import SubtitleImportError, import_subtitle
+from engines.subtitles.embedded import (\n    EmbeddedSubtitleError, extract_embedded_subtitle, list_embedded_subtitles,\n)\nfrom engines.subtitles.service import SubtitleImportError, import_subtitle
 from engines.speech.service import (
     TranscriptionError,
     get_transcript,
@@ -55,6 +55,29 @@ async def import_media_subtitles(
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     finally:
         await file.close()
+
+
+@router.get(
+    "/{media_id}/subtitles/embedded",
+    summary="List embedded subtitle streams",
+)
+async def list_media_embedded_subtitles(media_id: str) -> dict[str, object]:
+    try:
+        return await list_embedded_subtitles(media_id)
+    except EmbeddedSubtitleError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post(
+    "/{media_id}/subtitles/embedded/{stream_index}/extract",
+    status_code=status.HTTP_201_CREATED,
+    summary="Extract an embedded text subtitle stream",
+)
+async def extract_media_embedded_subtitle(media_id: str, stream_index: int) -> dict[str, object]:
+    try:
+        return await extract_embedded_subtitle(media_id, stream_index)
+    except EmbeddedSubtitleError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
 @router.get("/{media_id}", summary="Get imported media metadata")
