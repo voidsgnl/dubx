@@ -102,7 +102,7 @@ async def extract_embedded_subtitle(media_id: str, stream_index: int) -> dict[st
     artifact_dir = project_dir / "artifacts" / "subtitles"
     source_dir.mkdir(parents=True, exist_ok=True)
     artifact_dir.mkdir(parents=True, exist_ok=True)
-    extension = ".ass" if subtitle_format in {"ass", "ssa"} else f".{subtitle_format}"
+    extension = ".srt"  # FFmpeg is explicitly asked to convert every supported text codec to SRT.
     source_path = source_dir / f"{subtitle_id}{extension}"
     artifact_path = artifact_dir / f"{subtitle_id}.json"
     temporary_path = source_dir / f".{subtitle_id}.partial"
