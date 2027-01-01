@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
 
@@ -11,6 +12,7 @@ from engines.media.settings import (
     get_dubbing_settings,
     save_dubbing_settings,
 )
+from engines.projects.repository import ProjectNotFoundError, get_media
 from engines.speaker.service import DiarizationError, diarize_transcript
 from engines.speech.service import (
     TranscriptionError,
@@ -24,13 +26,26 @@ router = APIRouter(prefix="/media", tags=["media"])
 
 
 @router.post("/import", status_code=status.HTTP_201_CREATED, summary="Import a source video")
-async def import_source(file: Annotated[UploadFile, File()]) -> dict[str, object]:
+async def import_source(
+    file: Annotated[UploadFile, File()],
+    project_id: Annotated[str | None, Query()] = None,
+) -> dict[str, object]:
     try:
-        return await import_media(file)
+        return await import_media(file, project_id=project_id)
     except MediaImportError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     finally:
         await file.close()
+
+
+@router.get("/{media_id}", summary="Get imported media metadata")
+def get_media_asset(media_id: str) -> dict[str, object]:
+    try:
+        return get_media(UUID(media_id)).model_dump(mode="json")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid media identifier.") from exc
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.get(

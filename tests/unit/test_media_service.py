@@ -63,7 +63,7 @@ async def test_imports_and_returns_probe_metadata(
     upload = FakeUpload("trailer.mp4", b"fake-video-bytes")
     result = await service.import_media(upload)  # type: ignore[arg-type]
 
-    assert result["filename"] == "trailer.mp4"
+    assert result["filename"] == "trailer.mp4"\n    assert result["project_id"]\n    from engines.projects.repository import get_media, get_project\n    from uuid import UUID\n    asset = get_media(UUID(result["media_id"]))\n    assert asset.filename == "trailer.mp4"\n    assert get_project(asset.project_id).name == "trailer"
     assert result["duration_seconds"] == 12.5
     assert result["status"] == "imported"
     assert Path(str(result["path"])).read_bytes() == b"fake-video-bytes"
