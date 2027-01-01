@@ -57,4 +57,4 @@ Subtitle parsing, stream discovery, normalization, storage, basic timing checks,
 
 ## Implementation boundary
 
-This document records the approved product workflow. It does not claim subtitle parsing, embedded-stream extraction, subtitle/audio alignment, or subtitle-derived transcript creation are implemented yet. Those require dedicated engine contracts, tests, API integration, and Studio controls. Initial implementation should cover SRT, WebVTT, and ASS/SSA parsing, embedded-stream discovery/extraction, immutable import artifacts, and subtitle-derived transcript revisions before adding automated partial re-transcription.
+This document records the approved product workflow. External SRT, WebVTT, ASS and SSA parsing and import are now implemented in the API; runtime verification is pending. Embedded-stream extraction, subtitle/audio alignment, subtitle-derived transcript creation, and Studio controls remain unimplemented. Initial implementation should cover SRT, WebVTT, and ASS/SSA parsing, embedded-stream discovery/extraction, immutable import artifacts, and subtitle-derived transcript revisions before adding automated partial re-transcription.
