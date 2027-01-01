@@ -23,7 +23,8 @@ See [the lightweight architecture decision](docs/lightweight-architecture.md), [
 
 - FastAPI service with a health endpoint.
 - Import supported video files into isolated project directories.
-- Import external SRT, WebVTT, and ASS/SSA subtitle files through the media API; embedded subtitle stream discovery/extraction remains planned.
+- Import external SRT, WebVTT, and ASS/SSA subtitle files through the media API.
+- Inspect embedded subtitle streams with FFprobe, including codec, language and title metadata; extract supported text subtitle streams with FFmpeg.
 - Validate uploads and inspect media streams, duration, codecs, and format with FFprobe.
 - Keep imported source media separate from generated artifacts.
 - Extract mono, 16 kHz PCM WAV audio from imported videos for speech processing.
@@ -50,7 +51,7 @@ This API setting is now available to the future Studio toggle and pipeline orche
 
 ## Planned pipeline
 
-1. Inspect the media and discover embedded subtitle tracks; accept external SRT, WebVTT, and ASS/SSA files.
+1. Inspect the media and discover embedded subtitle tracks; extract supported text tracks or import external SRT, WebVTT, and ASS/SSA files.
 2. Prefer usable subtitle cues as the initial dialogue text, parse them locally, and align/check their timing against the extracted audio.
 3. Use speech-to-text APIs only for missing, uncertain, or mismatched intervals (or for the full dialogue when no usable subtitles exist); identify speakers and retain reviewable transcript revisions.
 4. Translate and adapt dialogue to fit timing.
