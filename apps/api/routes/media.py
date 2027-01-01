@@ -14,7 +14,10 @@ from engines.media.settings import (
 )
 from engines.projects.repository import ProjectNotFoundError, get_media
 from engines.speaker.service import DiarizationError, diarize_transcript
-from engines.subtitles.embedded import (\n    EmbeddedSubtitleError, extract_embedded_subtitle, list_embedded_subtitles,\n)\nfrom engines.subtitles.service import SubtitleImportError, import_subtitle
+from engines.subtitles.embedded import (
+    EmbeddedSubtitleError, extract_embedded_subtitle, list_embedded_subtitles,
+)
+from engines.subtitles.service import SubtitleImportError, import_subtitle
 from engines.speech.service import (
     TranscriptionError,
     get_transcript,
