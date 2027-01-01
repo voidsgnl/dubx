@@ -80,3 +80,26 @@ def test_create_transcript_from_subtitle_rejects_cue_beyond_media_duration(tmp_p
     with pytest.raises(service.TranscriptionError) as error:
         service.create_transcript_from_subtitle(media_id, subtitle_id)
     assert error.value.status_code == 422
+
+
+def test_editing_transcript_cannot_forge_or_retain_changed_cue_provenance(tmp_path, monkeypatch):
+    media_id, subtitle_id = str(uuid.uuid4()), str(uuid.uuid4())
+    _subtitle_artifact(tmp_path, media_id, subtitle_id)
+    monkeypatch.setattr(service, "_project_dir", lambda _: tmp_path)
+    monkeypatch.setattr(service, "get_media", lambda _: SimpleNamespace(duration_seconds=90.0))
+    created = service.create_transcript_from_subtitle(media_id, subtitle_id)
+    transcript_id = created["transcript_id"]
+
+    from core.speech import TranscriptSegment
+    edited = [
+        TranscriptSegment(
+            start=1.0, end=2.2, text="Edited greeting",
+            source_kind="subtitle", source_subtitle_id="forged", source_cue_id="forged",
+        )
+    ]
+    revision = service.revise_transcript(media_id, transcript_id, edited)
+    assert revision["source_kind"] == "subtitle"
+    assert revision["source_subtitle_id"] == subtitle_id
+    assert revision["segments"][0]["source_kind"] is None
+    assert revision["segments"][0]["source_subtitle_id"] is None
+    assert revision["segments"][0]["source_cue_id"] is None
