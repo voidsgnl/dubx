@@ -16,14 +16,14 @@ DUBX must remain small and usable without downloading large AI models.
 - External AI APIs require internet access and may charge per use; DUBX will not require a mandatory AI subscription.
 - Manual editing and local media workflows remain available offline where the operation does not require AI.
 
-See [the lightweight architecture decision](docs/lightweight-architecture.md) and [the subtitle workflow](docs/subtitle-workflow.md).
+See [the lightweight architecture decision](docs/lightweight-architecture.md), [the subtitle workflow](docs/subtitle-workflow.md), and [external subtitle import details](docs/subtitle-ingestion-implementation.md).
 
 
 ## Current capability
 
 - FastAPI service with a health endpoint.
 - Import supported video files into isolated project directories.
-- Planned: import external SRT, WebVTT, and ASS/SSA subtitles or discover embedded subtitle streams, then use validated subtitle cues as the starting dialogue source.
+- Import external SRT, WebVTT, and ASS/SSA subtitle files through the media API; embedded subtitle stream discovery/extraction remains planned.
 - Validate uploads and inspect media streams, duration, codecs, and format with FFprobe.
 - Keep imported source media separate from generated artifacts.
 - Extract mono, 16 kHz PCM WAV audio from imported videos for speech processing.
