@@ -1,16 +1,17 @@
 # Local project and media catalogue
 
-DUBX stores project and media metadata in SQLite. The database uses Python's standard-library `sqlite3`; no database server or additional package is required.
+DUBX stores project and media metadata in SQLite using Python's standard-library `sqlite3`. No database server or additional package is required.
 
 ## Storage
 
 - Default database: `<DUBX_MEDIA_ROOT>/.dubx.sqlite3`.
-- Override with `DUBX_DATABASE_PATH` when the database should live elsewhere.
-- Media bytes remain in per-media directories under `DUBX_MEDIA_ROOT`.
+- Override with `DUBX_DATABASE_PATH` to place the catalogue elsewhere.
+- Media bytes remain in isolated per-media directories under `DUBX_MEDIA_ROOT`.
 - SQLite stores project fields, media metadata, and indexed project relationships; it never stores video/audio bytes.
-- Foreign keys are enabled and writes use SQLite transactions. A newly auto-created project and its first media record are committed atomically.
+- Foreign keys are enabled, database connections are closed after each operation, and writes use SQLite transactions.
+- An automatically created project and its first media record are committed atomically.
 
-Existing media folders created before the catalogue was introduced are not automatically indexed. Their files remain untouched; they can be re-imported or indexed by a future migration utility.
+Existing media folders created before the catalogue was introduced are not automatically indexed. Their files remain untouched; a migration/indexing utility is future work.
 
 ## API
 
@@ -24,7 +25,7 @@ Existing media folders created before the catalogue was introduced are not autom
 | POST | `/api/v1/media/import` | Import media; optional `project_id` query parameter |
 | GET | `/api/v1/media/{media_id}` | Retrieve media metadata |
 
-When an upload omits `project_id`, DUBX creates a project named from the uploaded filename and associates the media with it. When an existing project ID is supplied, it must exist and be active. Archived projects remain readable but reject new media imports.
+If an upload omits `project_id`, DUBX creates a project named from the uploaded filename. If an existing project ID is supplied, it must exist and be active. Archived projects remain readable but reject new imports. Project listing and media listing support `limit` and `offset` pagination.
 
 ## Example
 
@@ -48,8 +49,8 @@ POST /api/v1/media/import?project_id=<project-id>
 Content-Type: multipart/form-data
 ```
 
-The import response includes both `project_id` and `media_id`. Use those identifiers to retrieve project/media metadata and list all assets associated with the project.
+The import response includes both `project_id` and `media_id`. Use those identifiers to retrieve metadata and list assets in the project.
 
-## Retention and safety
+## Retention
 
-Archiving a project is a metadata operation. It does not delete source media or generated artifacts. Project deletion and physical media deletion are intentionally not exposed by this initial catalogue API.
+Archiving is a metadata operation. It does not delete source media or generated artifacts. Project deletion and physical media deletion are intentionally not exposed by this initial catalogue API.

@@ -59,7 +59,7 @@ Allow users to import source videos and inspect their technical properties.
 
 - [x] Implement the media import API.
 - [x] Validate supported file extensions and upload size.
-- [x] Store imported files in isolated project directories.
+- [x] Store imported files in isolated per-media directories and associate them with projects in the catalogue.
 - [x] Inspect media streams and metadata with FFprobe.
 - [x] Clean up incomplete imports and close uploaded files on all API outcomes.
 - [x] Persist project and media-asset metadata in a local SQLite catalogue.

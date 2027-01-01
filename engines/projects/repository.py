@@ -44,6 +44,8 @@ def _connection():
     try:
         with connection:
             yield connection
+    except sqlite3.Error as exc:
+        raise ProjectRepositoryError(f"SQLite catalogue operation failed: {exc}") from exc
     finally:
         connection.close()
 
