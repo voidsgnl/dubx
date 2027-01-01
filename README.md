@@ -25,6 +25,7 @@ See [the lightweight architecture decision](docs/lightweight-architecture.md), [
 - Import supported video files into isolated project directories.
 - Import external SRT, WebVTT, and ASS/SSA subtitle files through the media API.
 - Inspect embedded subtitle streams with FFprobe, including codec, language and title metadata; extract supported text subtitle streams with FFmpeg.
+- List imported subtitle tracks and create immutable transcript revisions from a selected track, retaining source subtitle and cue provenance.
 - Validate uploads and inspect media streams, duration, codecs, and format with FFprobe.
 - Keep imported source media separate from generated artifacts.
 - Extract mono, 16 kHz PCM WAV audio from imported videos for speech processing.
