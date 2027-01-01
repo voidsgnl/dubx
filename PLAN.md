@@ -76,6 +76,8 @@ Allow users to import source videos and inspect their technical properties.
 - `POST /api/v1/media/import?project_id={project_id}` (project ID optional; omitted creates a project)
 - `GET /api/v1/media/{media_id}`
 - `POST /api/v1/media/{media_id}/subtitles/import?language={language}`
+- `GET /api/v1/media/{media_id}/subtitles`
+- `POST /api/v1/media/{media_id}/subtitles/{subtitle_id}/transcript`
 - `GET /api/v1/media/{media_id}/subtitles/embedded`
 - `POST /api/v1/media/{media_id}/subtitles/embedded/{stream_index}/extract`
 - `POST /api/v1/media/{media_id}/audio`
