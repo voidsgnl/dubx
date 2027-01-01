@@ -14,6 +14,7 @@ from engines.media.settings import (
 )
 from engines.projects.repository import ProjectNotFoundError, get_media
 from engines.speaker.service import DiarizationError, diarize_transcript
+from engines.subtitles.service import SubtitleImportError, import_subtitle
 from engines.speech.service import (
     TranscriptionError,
     get_transcript,
@@ -33,6 +34,24 @@ async def import_source(
     try:
         return await import_media(file, project_id=project_id)
     except MediaImportError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    finally:
+        await file.close()
+
+
+@router.post(
+    "/{media_id}/subtitles/import",
+    status_code=status.HTTP_201_CREATED,
+    summary="Import and normalize an external subtitle file",
+)
+async def import_media_subtitles(
+    media_id: str,
+    file: Annotated[UploadFile, File()],
+    language: Annotated[str | None, Query(min_length=2, max_length=16)] = None,
+) -> dict[str, object]:
+    try:
+        return await import_subtitle(media_id, file, language=language)
+    except SubtitleImportError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     finally:
         await file.close()
