@@ -40,8 +40,6 @@ def test_project_endpoints_return_404_for_unknown_project(
 def test_upload_registers_media_and_supports_project_assignment(
     tmp_path: Path, monkeypatch
 ) -> None:
-    from apps.api.routes import media as media_routes
-
     monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
 
     async def fake_probe(path: Path) -> dict[str, object]:
@@ -79,3 +77,17 @@ def test_upload_registers_media_and_supports_project_assignment(
     detail = client.get(f"/api/v1/media/{second.json()['media_id']}")
     assert detail.status_code == 200
     assert detail.json()["filename"] == "second.mp4"
+
+    archived = client.post(
+        "/api/v1/projects",
+        json={"name": "Archived project"},
+    ).json()
+    client.patch(
+        f"/api/v1/projects/{archived['project_id']}",
+        json={"status": "archived"},
+    )
+    rejected = client.post(
+        f"/api/v1/media/import?project_id={archived['project_id']}",
+        files={"file": ("blocked.mp4", b"video-data", "video/mp4")},
+    )
+    assert rejected.status_code == 409
