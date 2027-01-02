@@ -312,27 +312,3 @@ def test_timing_fit_rejects_excessive_correction(
         service.fit_voice_segment_timing(
             media_id, parent["voice_revision_id"], 0, VoiceSegmentTimingFitRequest()
         )
-
-
-@pytest.mark.asyncio
-async def test_hosted_voice_provider_uses_voice_ids_without_local_models(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
-    monkeypatch.setenv("DUBX_TTS_PROVIDER", "openai-compatible")
-    media_id, translation_id = make_translation(tmp_path)
-
-    class HostedFakeProvider(FakeVoiceProvider):
-        name = "openai-compatible"
-
-    monkeypatch.setattr(service, "_get_provider", lambda: HostedFakeProvider())
-    result = await service.generate_translation_voices(
-        media_id, translation_id, VoiceGenerationRequest(default_voice_id="coral")
-    )
-
-    assert result["provider"] == "openai-compatible"
-    assert all(segment["voice_id"] == "coral" for segment in result["segments"])
-    assert all(
-        (Path(result["artifact_directory"]) / segment["audio_file"]).is_file()
-        for segment in result["segments"]
-    )

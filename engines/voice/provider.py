@@ -27,7 +27,7 @@ def _audio_metadata(output_path: Path, speaking_rate: float) -> dict[str, object
             sample_rate = audio.getframerate()
             channels = audio.getnchannels()
             sample_width = audio.getsampwidth()
-    except (OSError, wave.Error) as exc:
+    except (EOFError, OSError, wave.Error) as exc:
         output_path.unlink(missing_ok=True)
         raise RuntimeError("The speech provider did not produce a valid WAV audio file.") from exc
     if frames <= 0 or sample_rate <= 0:
@@ -52,12 +52,7 @@ class PiperVoiceProvider:
         self.executable = executable or os.getenv("DUBX_PIPER_EXECUTABLE", "piper")
         self.timeout = timeout
 
-    def synthesize(
-        self, text: str, *, voice_id: str, output_path: Path,
-        speaking_rate: float = 1.0,
-    ) -> dict[str, object]:
-        if not 0.75 <= speaking_rate <= 1.25:
-            raise ValueError("Speaking rate must be between 0.75 and 1.25.")
+    def validate_voice(self, voice_id: str) -> Path:
         if not voice_id or any(char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-" for char in voice_id):
             raise ValueError("Invalid Piper voice identifier.")
         root = Path(os.getenv("DUBX_PIPER_VOICES", "models/voices/piper")).expanduser().resolve()
@@ -74,6 +69,15 @@ class PiperVoiceProvider:
                 "The selected Piper voice requires both its .onnx model and matching "
                 ".onnx.json configuration."
             )
+        return voice_model
+
+    def synthesize(
+        self, text: str, *, voice_id: str, output_path: Path,
+        speaking_rate: float = 1.0,
+    ) -> dict[str, object]:
+        if not 0.75 <= speaking_rate <= 1.25:
+            raise ValueError("Speaking rate must be between 0.75 and 1.25.")
+        voice_model = self.validate_voice(voice_id)
         executable = shutil.which(self.executable)
         if executable is None:
             raise RuntimeError(

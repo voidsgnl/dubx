@@ -156,13 +156,20 @@ async def generate_translation_voices(
             )
         segment_voices.append(voice_id)
 
+    provider = _get_provider()
+    if isinstance(provider, PiperVoiceProvider):
+        try:
+            for voice_id in voice_ids:
+                provider.validate_voice(voice_id)
+        except RuntimeError as exc:
+            raise VoiceGenerationError(str(exc), 404) from exc
+
     directory = _voice_dir(media_id)
     directory.mkdir(parents=True, exist_ok=True)
     revision_id = str(uuid.uuid4())
     temporary = directory / f".{revision_id}.partial"
     destination = directory / revision_id
     temporary.mkdir()
-    provider = _get_provider()
     output_segments = []
 
     try:
