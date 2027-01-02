@@ -64,6 +64,12 @@ This API setting is now available to the future Studio toggle and pipeline orche
 
 Subtitle parsing, stream discovery, cue normalization, basic timing checks, and project management are local DUBX responsibilities. Subtitle content is not assumed to be a verbatim transcript; uncertain intervals must be flagged for review or optional API verification. See [the subtitle workflow](docs/subtitle-workflow.md).
 
+## DUBX Studio
+
+The initial lightweight Studio is served by the FastAPI application at `http://127.0.0.1:8000/`. It provides a local project library, project creation, and source-video import into an existing project. The interface uses plain HTML, CSS, and JavaScript so the standard application does not need a Node.js toolchain or a separate frontend service.
+
+The Studio currently connects to `GET/POST /api/v1/projects` and `POST /api/v1/media/import`. Transcript editing, timeline preview, voice assignment, provider configuration, and export controls will be added as the corresponding workspace workflows are implemented.
+
 ## Development setup
 
 Requirements: Python 3.11+, FFmpeg (including `ffprobe`), and `uv`. The standard setup does not install AI model runtimes or download model weights.

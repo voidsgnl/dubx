@@ -1,4 +1,7 @@
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from apps.api.routes.health import router as health_router
 from apps.api.routes.media import router as media_router
@@ -21,3 +24,8 @@ app.include_router(translations_router, prefix="/api/v1")
 app.include_router(voice_router, prefix="/api/v1")
 app.include_router(workflow_router, prefix="/api/v1")
 app.include_router(rendering_router, prefix="/api/v1")
+
+# Serve the lightweight, same-origin Studio without introducing a frontend build
+# toolchain or a separate development server.
+WEB_DIR = Path(__file__).resolve().parents[2] / "apps" / "web"
+app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="studio")

@@ -219,8 +219,8 @@ Produce a complete dubbed video.
 
 Build the editing experience around the working processing pipeline.
 
-- [ ] Create the desktop/web application shell.
-- [ ] Add project creation and media import screens.
+- [x] Create the initial lightweight web application shell and serve it from the same-origin API.
+- [x] Add project creation and media import screens connected to the project and media APIs.
 - [ ] Add a video preview and timeline.
 - [ ] Add transcript and translation editors.
 - [ ] Add speaker and voice management.
