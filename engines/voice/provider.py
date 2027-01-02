@@ -1,9 +1,7 @@
-"""Provider contracts and local/hosted text-to-speech adapters."""
+"""Hosted text-to-speech provider contract and adapter."""
 
 import json
 import os
-import shutil
-import subprocess
 import urllib.error
 import urllib.request
 import wave
