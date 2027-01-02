@@ -27,6 +27,7 @@ See [the lightweight architecture decision](docs/lightweight-architecture.md), [
 - Inspect embedded subtitle streams with FFprobe, including codec, language and title metadata; extract supported text subtitle streams with FFmpeg.
 - List imported subtitle tracks and create immutable transcript revisions from a selected track, retaining source subtitle and cue provenance.
 - Generate lightweight, non-destructive subtitle/audio alignment reports that flag low-activity cues, active gaps and overlapping cues.
+- Preview and apply a user-specified global subtitle timing offset as a new immutable transcript revision, preserving source cue provenance.
 - Validate uploads and inspect media streams, duration, codecs, and format with FFprobe.
 - Keep imported source media separate from generated artifacts.
 - Extract mono, 16 kHz PCM WAV audio from imported videos for speech processing.
@@ -124,6 +125,9 @@ Mixes are immutable revisions. `GET /api/v1/media/{media_id}/mixes/{mix_id}` ret
 - `POST /api/v1/media/import` — multipart upload using the `file` field. Supported formats: MP4, MKV, MOV, WebM, M4V, and AVI; maximum size 2 GiB. An optional `project_id` query parameter associates the upload with an existing project; omit it to create a project automatically.
 - `GET /api/v1/media/{media_id}` — retrieve imported media metadata.
 - `POST /api/v1/media/{media_id}/audio` — extract the first audio stream to `artifacts/audio/speech.wav` in the asset's project and return its metadata. Running it again replaces only that file. Errors: 400 invalid identifier, 404 unknown media, 422 no audio or failed extraction, 503 FFmpeg unavailable, 504 timeout.
+- `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/alignment` — create non-destructive signal-level subtitle/audio diagnostics; activity is not speech verification.
+- `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/alignment/offset-preview` — preview a user-specified global timing shift using `{"offset_seconds":-0.25}` without changing the transcript.
+- `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/alignment/offset` — apply the reviewed shift as a new immutable child revision; the original remains unchanged and cue provenance is retained.
 - `POST /api/v1/media/{media_id}/transcript` — transcribe the prepared WAV and save a new JSON transcript revision under `artifacts/transcripts/`. Optional query parameter: `language` (for example, `?language=en`). Requires the `speech` extra and a prepared audio artifact. Errors: 400 invalid media path, 404 unknown media, 409 audio not extracted, 503 speech engine not installed, 422 transcription failure.
 - `GET /api/v1/media/{media_id}/transcripts` — list transcript revision summaries, oldest first.
 - `GET /api/v1/media/{media_id}/transcripts/{transcript_id}` — retrieve one transcript revision.
