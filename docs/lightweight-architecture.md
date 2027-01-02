@@ -78,7 +78,7 @@ Features that need AI intelligence must clearly show that a provider connection 
 4. Load provider adapters only when their capability is invoked.
 5. Avoid always-on workers or polling when no work is queued.
 6. Keep local processing deterministic, cancellable where appropriate, and independently testable.
-7. Treat optional local model integrations as opt-in plugins with separate installation instructions.
+7. Do not add local AI model runtimes, model weights, or self-hosted inference engines to the product.
 8. Add performance and footprint checks before expanding the default dependency set.
 
 ## Current repository status
