@@ -233,7 +233,7 @@ Build the editing experience around the working processing pipeline.
 - [x] Connect voice generation to installed voice selection and translation revisions.
 - [x] Add generated dialogue preview, configurable soundtrack mixing, and mixed-audio preview.
 - [x] Connect final MP4 rendering, export history, and download links to rendering APIs.
-- [ ] Add processing progress and job lifecycle views.
+- [x] Add persisted processing jobs with stage/status, measured voice-generation progress, cancellation, retry, startup recovery, and Studio job monitoring. Mix/render progress remains indeterminate until completion.
 
 **Completion criteria:** Users can operate the complete dubbing workflow through the studio without relying on manual API calls.
 
@@ -316,7 +316,7 @@ A milestone is complete when:
 | Lip synchronization | Shared contracts, host-side worker adapter, and pinned MuseTalk source assessment implemented; concrete GPU worker, face association, API orchestration, and synchronized rendering remain outstanding |
 | Audio mixing | Implemented; automatic dialogue/music/effects stem separation and section-only re-rendering remain outstanding |
 | Final rendering | Standard H.264/AAC export implemented; async jobs and lip-synced rendering remain outstanding |
-| Studio UI | Modern web-first studio with project restoration, media/subtitle workflows, transcript and translation review/editing through immutable revisions, voice library, provider overview, and project settings; audio preview/mix controls and export integration remain outstanding |
+| Studio UI | Modern web-first Studio with a recent-project welcome screen, last-project restoration, responsive navigation, accessible controls, media/subtitle workflows, transcript and translation revision editing, source-video preview, voice generation, measured job progress, soundtrack mixing, and final export |
 
 > Keep this snapshot synchronized with the actual code. A planned feature should only be marked implemented after it exists and has been verified.
 

@@ -42,6 +42,7 @@ See [the lightweight architecture decision](docs/lightweight-architecture.md), [
 - Compare generated speech duration with each source dialogue window and identify segments that are too short, too long, or within tolerance.
 - Define provider-independent lip-sync segment inputs and explicit synchronized/skipped outcomes so future backends can be integrated without coupling the pipeline to one model.
 - Mix generated dialogue segments at their source timestamps over the original soundtrack or a dialogue-separated background stem, with gain controls, sidechain ducking, loudness normalization, and immutable mix revisions.
+- Run voice generation, soundtrack mixing, and final video rendering through persisted processing jobs with status, cancellation, retry, and restart recovery. Voice generation reports measured segment progress; mix and render operations report indeterminate progress until they finish.
 
 ## Dubbing modes
 

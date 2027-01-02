@@ -17,6 +17,7 @@ def test_studio_shell_and_assets_are_served():
     assert 'id="save-transcript-revision"' in page.text
     assert 'id="save-translation-revision"' in page.text
     assert "Recent projects" in page.text
+    assert "Recently imported" in page.text
     assert "Dashboard" not in page.text
     assert 'data-view="subtitles"' in page.text
     assert 'data-view="voices"' in page.text
@@ -32,11 +33,17 @@ def test_studio_shell_and_assets_are_served():
     assert ".studio-layout" in stylesheet.text
     assert "#source-video" in stylesheet.text
     assert ".welcome-hero" in stylesheet.text
+    assert ".recent-item:focus-visible" in stylesheet.text
+    assert "prefers-reduced-motion" in stylesheet.text
     assert "border-radius:16px" in stylesheet.text
 
     script = client.get("/studio.js")
     assert script.status_code == 200
     assert "loadAll" in script.text
+    assert "Promise.allSettled(projects.map" in script.text
+    assert 'row.addEventListener("click",()=>openProject(a.project_id,a.media_id))' in script.text
+    assert "aria-current" in script.text
+    assert 'progress.removeAttribute("value")' in script.text
     assert "dubx:lastProject" in script.text
     assert "/media/" in script.text
     assert "/source" in script.text

@@ -93,3 +93,9 @@ body{background:var(--bg);min-width:360px;line-height:1.55}
 .voice-segment-actions{display:flex;flex-wrap:wrap;gap:7px;grid-column:1/-1}
 .voice-segment-actions .btn{font-size:11px;padding:8px 12px}
 @media(max-width:700px){.voice-segment-card{grid-template-columns:1fr}.voice-segment-card audio{max-width:none}.transcript-review-tools .form-field{max-width:none;flex:1 1 100%}}
+
+/* Keyboard and reduced-motion support for the web studio. */
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.recent-item{width:100%;color:inherit;text-align:left;font:inherit;cursor:pointer;transition:border-color .16s,background .16s,transform .16s}
+.recent-item:hover,.recent-item:focus-visible{border-color:#648d99;background:#222b39;transform:translateY(-1px)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
