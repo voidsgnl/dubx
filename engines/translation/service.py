@@ -4,10 +4,11 @@ import asyncio
 import json
 import math
 import uuid
-from functools import lru_cache
 from datetime import UTC, datetime
+from functools import lru_cache
 from pathlib import Path
 
+from core.languages import normalize_language_code
 from core.speech import TranscriptResult
 from core.translation import TranslationResult, TranslationSegment
 from engines.speech import service as transcript_service
@@ -15,7 +16,6 @@ from engines.translation.adaptation import (
     DialogueAdaptationProvider,
     OllamaDialogueAdaptationProvider,
 )
-from core.languages import normalize_language_code
 from engines.translation.openai_compatible import OpenAICompatibleTranslationProvider
 from engines.translation.provider import ArgosTranslationProvider, TranslationProvider
 
