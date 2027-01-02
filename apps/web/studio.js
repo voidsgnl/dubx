@@ -26,13 +26,9 @@ async function loadProviderReadiness(){
    const section=safe(container,"section","provider-group");safe(section,"h2","provider-group-title",title);
    const cards=safe(section,"div","provider-options");group.options.forEach(provider=>renderProviderCard(cards,provider,icon));
   });
-  const adaptation=data.providers.adaptation,section=safe(container,"section","provider-group");safe(section,"h2","provider-group-title","Dialogue adaptation");
-  const card=safe(section,"article","provider-card provider-status-card");safe(card,"span","provider-icon","✦");
-  const body=safe(card,"div","provider-card-body");const heading=safe(body,"div","provider-card-heading");
-  safe(heading,"h3","",adaptation.name);safe(heading,"span","provider-status-badge status-optional","Optional");
-  safe(body,"p","provider-model","Model · "+adaptation.model);safe(body,"p","provider-detail",adaptation.detail);
-  safe(body,"small","provider-footnote","Endpoint · "+adaptation.endpoint);
-  safe(container,"p","provider-footer","Status reflects local dependencies and saved configuration. Hosted connectivity is confirmed only when a real operation runs.");
+  const adaptation=data.providers.adaptation,adaptationSection=safe(container,"section","provider-group");safe(adaptationSection,"h2","provider-group-title","Dialogue adaptation");
+  const adaptationCards=safe(adaptationSection,"div","provider-options");adaptation.options.forEach(provider=>renderProviderCard(adaptationCards,provider,"✦"));
+  safe(container,"p","provider-footer","Status reflects saved API configuration. Hosted connectivity is confirmed only when a real operation runs.");
  }catch(error){container.replaceChildren();safe(container,"div","empty-state","Could not load provider readiness: "+error.message)}
 }
 function toast(message,error=false){const el=$("toast");el.textContent=message;el.className="toast show"+(error?" error":"");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.className="toast",4200)}
