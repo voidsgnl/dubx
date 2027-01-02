@@ -55,7 +55,7 @@ def make_translation(root: Path) -> tuple[str, str]:
 
 
 class FakeVoiceProvider:
-    name = "fake-piper"
+    name = "fake-hosted"
 
     def synthesize(self, text, *, voice_id, output_path, speaking_rate=1.0):
         output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -78,12 +78,6 @@ async def test_generates_one_audio_artifact_per_translation_segment(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
-    voice_root = tmp_path / "voices"
-    voice_root.mkdir()
-    for voice in ("fr_FR-siwis-medium", "fr_FR-upmc-medium"):
-        (voice_root / f"{voice}.onnx").write_bytes(b"model")
-        (voice_root / f"{voice}.onnx.json").write_text("{}", encoding="utf-8")
-    monkeypatch.setenv("DUBX_PIPER_VOICES", str(voice_root))
     monkeypatch.setattr(service, "_get_provider", lambda: FakeVoiceProvider())
     media_id, translation_id = make_translation(tmp_path)
 
@@ -126,10 +120,10 @@ async def test_missing_voice_id_is_reported_without_creating_revision(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
-    monkeypatch.setenv("DUBX_PIPER_VOICES", str(tmp_path / "missing-voices"))
+    
     media_id, translation_id = make_translation(tmp_path)
-    request = VoiceGenerationRequest(default_voice_id="missing-voice")
-    with pytest.raises(service.VoiceGenerationError, match="Piper voice requires"):
+    request = VoiceGenerationRequest(default_voice_id="bad voice")
+    with pytest.raises(service.VoiceGenerationError, match="Invalid voice identifier"):
         await service.generate_translation_voices(media_id, translation_id, request)
     assert not (tmp_path / media_id / "artifacts" / "voice").exists()
 
@@ -139,12 +133,6 @@ async def test_regenerating_one_segment_creates_child_and_preserves_other_audio(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
-    voice_root = tmp_path / "voices"
-    voice_root.mkdir()
-    for voice in ("voice-a", "voice-b"):
-        (voice_root / f"{voice}.onnx").write_bytes(b"model")
-        (voice_root / f"{voice}.onnx.json").write_text("{}", encoding="utf-8")
-    monkeypatch.setenv("DUBX_PIPER_VOICES", str(voice_root))
     monkeypatch.setattr(service, "_get_provider", lambda: FakeVoiceProvider())
     media_id, translation_id = make_translation(tmp_path)
 
@@ -189,11 +177,6 @@ async def test_pronunciation_overrides_are_applied_and_recorded(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
-    voice_root = tmp_path / "voices"
-    voice_root.mkdir()
-    (voice_root / "voice-a.onnx").write_bytes(b"model")
-    (voice_root / "voice-a.onnx.json").write_text("{}", encoding="utf-8")
-    monkeypatch.setenv("DUBX_PIPER_VOICES", str(voice_root))
     media_id, translation_id = make_translation(tmp_path)
 
     class RecordingProvider(FakeVoiceProvider):
@@ -232,11 +215,6 @@ async def test_timing_fit_creates_child_revision_and_preserves_parent(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
-    voice_root = tmp_path / "voices"
-    voice_root.mkdir()
-    (voice_root / "voice-a.onnx").write_bytes(b"model")
-    (voice_root / "voice-a.onnx.json").write_text("{}", encoding="utf-8")
-    monkeypatch.setenv("DUBX_PIPER_VOICES", str(voice_root))
     monkeypatch.setattr(service, "_get_provider", lambda: FakeVoiceProvider())
     media_id, translation_id = make_translation(tmp_path)
     parent = await service.generate_translation_voices(
@@ -290,11 +268,6 @@ def test_timing_fit_rejects_excessive_correction(
     monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
     media_id, translation_id = make_translation(tmp_path)
     # A valid voice revision is required before the correction can be assessed.
-    voice_root = tmp_path / "voices"
-    voice_root.mkdir()
-    (voice_root / "voice-a.onnx").write_bytes(b"model")
-    (voice_root / "voice-a.onnx.json").write_text("{}", encoding="utf-8")
-    monkeypatch.setenv("DUBX_PIPER_VOICES", str(voice_root))
     monkeypatch.setattr(service, "_get_provider", lambda: FakeVoiceProvider())
 
     import asyncio
