@@ -12,6 +12,7 @@ from core.speech import TranscriptResult, TranscriptSegment, TranscriptSpeaker
 from engines.media.audio import AudioExtractionError, _find_source
 from engines.speech.provider import FasterWhisperProvider, SpeechRecognitionProvider
 from engines.projects.repository import ProjectNotFoundError, get_media
+from engines.subtitles.alignment import SubtitleAlignmentError, analyze_subtitle_alignment
 
 
 class TranscriptionError(Exception):
@@ -285,3 +286,60 @@ def create_transcript_from_subtitle(media_id: str, subtitle_id: str) -> dict[str
     )
     payload, destination = _save_revision(project_dir, result, parent_id=None)
     return {**payload, "path": str(destination), "status": "created_from_subtitle"}
+
+
+
+def analyze_transcript_alignment(media_id: str, transcript_id: str) -> dict[str, object]:
+    """Create a non-destructive signal-level alignment report for a subtitle transcript."""
+    project_dir = _project_dir(media_id)
+    result, revision = _read_revision(_find_revision(project_dir, transcript_id))
+    if result.media_id != media_id:
+        raise TranscriptionError("Transcript does not belong to this media.", 404)
+    if result.source_kind != "subtitle" or not result.source_subtitle_id:
+        raise TranscriptionError(
+            "Audio alignment currently requires a transcript created from an imported subtitle track.",
+            422,
+        )
+
+    audio_path = project_dir / "artifacts" / "audio" / "speech.wav"
+    if not audio_path.is_file() or not audio_path.resolve().is_relative_to(project_dir.resolve()):
+        raise TranscriptionError(
+            "Prepared speech audio was not found. Extract audio before alignment.", 409
+        )
+
+    cues = [
+        {
+            "source_cue_id": segment.source_cue_id,
+            "start": segment.start,
+            "end": segment.end,
+            "text": segment.text,
+        }
+        for segment in result.segments
+    ]
+    try:
+        report = analyze_subtitle_alignment(
+            audio_path,
+            cues,
+            subtitle_id=result.source_subtitle_id,
+            transcript_id=transcript_id,
+        )
+    except SubtitleAlignmentError as exc:
+        raise TranscriptionError(str(exc), exc.status_code) from exc
+
+    directory = project_dir / "artifacts" / "alignments"
+    directory.mkdir(parents=True, exist_ok=True)
+    report_id = str(uuid.uuid4())
+    report.update({
+        "report_id": report_id,
+        "media_id": media_id,
+        "transcript_revision_created_at": revision.get("created_at"),
+        "created_at": datetime.now(UTC).isoformat(),
+    })
+    destination = directory / f"{report_id}.json"
+    temporary = directory / f".{report_id}.partial"
+    try:
+        temporary.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary.replace(destination)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return {**report, "path": str(destination), "status": "analyzed"}
