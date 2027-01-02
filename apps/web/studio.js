@@ -120,9 +120,9 @@ async function refreshVoiceView(){
  revisions.forEach(v=>{
   $("mix-voice-revision").add(new Option((v.target_language||"Voice")+" · "+fmtDate(v.created_at),v.voice_revision_id));
   const row=safe(rev,"div","data-row"),body=safe(row,"div","data-row-main");
-  safe(body,"b","",(v.target_language||"Dubbed voice")+" · "+String(v.segments?.length||0)+" segments");
+  safe(body,"b","",(v.target_language||"Dubbed voice")+" · "+String(v.segment_count||0)+" segments");
   safe(body,"small","",fmtDate(v.created_at)+" · "+v.provider);
-  if(v.segments?.length){const audio=safe(row,"audio","voice-preview");audio.controls=true;audio.preload="none";audio.src=API+"/media/"+mid+"/voices/"+v.voice_revision_id+"/segments/0/audio";audio.setAttribute("aria-label","Preview first generated dialogue segment")}
+  if(v.segment_count>0){const audio=safe(row,"audio","voice-preview");audio.controls=true;audio.preload="none";audio.src=API+"/media/"+mid+"/voices/"+v.voice_revision_id+"/segments/0/audio";audio.setAttribute("aria-label","Preview first generated dialogue segment")}
  });
  if(!revisions.length)safe(rev,"div","empty-state","Generate dialogue from a translation revision to create voice takes.");
  const lastMix=localStorage.getItem("dubx:lastMix:"+mid);

@@ -42,3 +42,4 @@ def test_studio_shell_and_assets_are_served():
     assert '"/voices/"+revision+"/mix' in script.text
     assert '"/mixes/"+mixId+"/render' in script.text
     assert "mix-preview" in script.text
+    assert "v.segment_count" in script.text
