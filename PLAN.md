@@ -115,7 +115,7 @@ Turn extracted audio into editable, timestamped dialogue.
 - [~] Expose transcript data through the API; listing, retrieval, immutable edits, subtitle selection, and subtitle-derived transcript creation are implemented; speaker management and verification remain pending.
 - [~] Add representative unit and API tests (authored; execution is blocked because project dependencies are unavailable in the environment and network access failed).
 
-**Current implementation:** `GET /api/v1/media/{media_id}/subtitles` lists imported tracks, and `POST /api/v1/media/{media_id}/subtitles/{subtitle_id}/transcript` creates an immutable transcript revision from the selected track. Transcript-level and segment-level provenance preserve the source subtitle and cue IDs. Editing a segment retains cue provenance only when its timing and text are unchanged. `POST /api/v1/media/{media_id}/transcript` consumes the prepared `artifacts/audio/speech.wav`, returns timestamped segments, and writes a new JSON revision under `artifacts/transcripts/`. Transcript revisions can be listed, retrieved, and edited by creating a child revision; existing revisions are not modified. The local engine is installed with `uv sync --extra speech --group dev`. Its model is loaded lazily and defaults to CPU/int8 with the `small` model. Subtitle alignment currently uses lightweight PCM signal activity only; it flags low-activity cue windows, active gaps and overlaps, and saves a non-destructive report under `artifacts/alignments/`. It does not claim to detect speech or estimate exact subtitle offsets. Speaker diarization and end-to-end verification remain outstanding.
+**Current implementation:** `GET /api/v1/media/{media_id}/subtitles` lists imported tracks, `POST /api/v1/media/{media_id}/subtitles/{subtitle_id}/transcript` creates an immutable transcript revision from the selected track, and `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/alignment` creates a separate audio-activity alignment report. Transcript-level and segment-level provenance preserve the source subtitle and cue IDs. Editing a segment retains cue provenance only when its timing and text are unchanged. `POST /api/v1/media/{media_id}/transcript` consumes the prepared `artifacts/audio/speech.wav`, returns timestamped segments, and writes a new JSON revision under `artifacts/transcripts/`. Transcript revisions can be listed, retrieved, and edited by creating a child revision; existing revisions are not modified. The local engine is installed with `uv sync --extra speech --group dev`. Its model is loaded lazily and defaults to CPU/int8 with the `small` model. Subtitle alignment currently uses lightweight PCM signal activity only; it flags low-activity cue windows, active gaps and overlaps, and saves a non-destructive report under `artifacts/alignments/`. It does not claim to detect speech or estimate exact subtitle offsets. Speaker diarization and end-to-end verification remain outstanding.
 
 **Completion criteria:** A user can inspect and correct a transcript with timestamps, confidence metadata, and stable speaker assignments. This phase is not complete until diarization and transcript review are implemented and verified.
 
@@ -300,8 +300,8 @@ A milestone is complete when:
 | Upload validation and storage | Implemented |
 | FFprobe media inspection | Implemented |
 | Audio extraction | Implemented |
-| Subtitle ingestion | External SRT, WebVTT, ASS and SSA parsing plus immutable import storage/API implemented; runtime tests pending; embedded-track extraction, alignment, and subtitle-derived transcript revisions planned |
-| Transcription and transcript review | Local provider, revision listing/retrieval/edit API implemented; verification pending; subtitle-first routing planned |
+| Subtitle ingestion | External and embedded text subtitle import/extraction, immutable subtitle-derived transcript revisions, cue provenance, and signal-level audio alignment reports implemented; runtime verification pending |
+| Transcription and transcript review | Local provider, revision listing/retrieval/edit API, subtitle-derived revisions and alignment diagnostics implemented; automatic subtitle-first routing and runtime verification remain outstanding |
 | Speaker diarization | Local pyannote adapter, overlap assignment, and API revision flow implemented; verification pending |
 | Translation | Local Argos provider, aligned segment translation, immutable revisions, edit API, and configurable fit review implemented; runtime verification, language-pair evaluation, and concise alternatives pending |
 | Voice generation | Local Piper provider, voice catalog, per-speaker assignments, pronunciation overrides, per-segment WAV artifacts, audio preview, immutable manifests, single-segment regeneration, delivery metadata, and timing assessment implemented; runtime verification pending |
@@ -367,7 +367,7 @@ Agents must distinguish clearly between tests that were run and tests that were 
 - [~] Implement external SRT, WebVTT, ASS and SSA parsers locally; runtime tests pending.
 - [~] Implement immutable source-byte storage and separate normalized cue artifacts; runtime tests pending.
 - [~] Implement external subtitle import API with file-size, encoding, format and media-ID validation; API tests pending.
-- [ ] Discover and extract embedded subtitle streams.
-- [ ] Create immutable subtitle-derived transcript revisions and cue provenance links.
-- [ ] Add deterministic subtitle/audio alignment checks and review status.
+- [x] Discover and extract supported embedded text subtitle streams; bitmap streams are listed but not converted.
+- [x] Create immutable subtitle-derived transcript revisions and cue provenance links.
+- [~] Add deterministic subtitle/audio alignment diagnostics; signal-level checks are implemented, while speech verification, precise offset estimation and UI review status remain outstanding.
 
