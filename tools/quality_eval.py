@@ -125,10 +125,19 @@ def wav_metrics(path: Path) -> dict[str, float | int]:
     }
 
 
+def _metadata(value: Any, field_name: str) -> dict[str, Any]:
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ValueError(f"{field_name} must be a JSON object")
+    return value
+
+
 def evaluate_case(case: dict[str, Any], *, base_dir: Path) -> dict[str, Any]:
     """Evaluate one manifest case. Missing metric groups are simply omitted."""
     report: dict[str, Any] = {
         "case_id": case.get("case_id", "unnamed"),
+        "metadata": _metadata(case.get("metadata"), "case.metadata"),
         "metrics": {},
         "human_ratings": case.get("human_ratings", {}),
         "interpretation": [
@@ -180,6 +189,7 @@ def main() -> int:
             raise ValueError("manifest.cases must be a non-empty list")
         report = {
             "format_version": 1,
+            "metadata": _metadata(manifest.get("metadata"), "manifest.metadata"),
             "case_count": len(cases),
             "cases": [evaluate_case(case, base_dir=args.manifest.parent) for case in cases],
         }

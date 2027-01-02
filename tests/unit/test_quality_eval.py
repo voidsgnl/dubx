@@ -48,6 +48,11 @@ def test_wav_metrics_reports_duration_silence_and_clipping(tmp_path):
 def test_evaluate_case_combines_text_timing_and_human_review(tmp_path):
     case = {
         "case_id": "scene-01",
+        "metadata": {
+            "speech_provider": "provider-a",
+            "speech_model": "model-x",
+            "language_pair": "en-ny",
+        },
         "transcription": {"reference": "hello", "hypothesis": "hello"},
         "translation": {"reference": "bonjour", "hypothesis": "bonjour"},
         "timing": {
@@ -57,6 +62,8 @@ def test_evaluate_case_combines_text_timing_and_human_review(tmp_path):
         "human_ratings": {"translation_naturalness": 4},
     }
     result = evaluate_case(case, base_dir=tmp_path)
+    assert result["metadata"]["speech_provider"] == "provider-a"
+    assert result["metadata"]["speech_model"] == "model-x"
     assert result["metrics"]["transcription"]["wer"] == 0
     assert result["metrics"]["translation_text_similarity"]["wer"] == 0
     assert result["human_ratings"]["translation_naturalness"] == 4
@@ -65,3 +72,15 @@ def test_evaluate_case_combines_text_timing_and_human_review(tmp_path):
 def test_evaluate_case_requires_at_least_one_metric_group():
     with pytest.raises(ValueError, match="at least one"):
         evaluate_case({"case_id": "empty"}, base_dir=Path("."))
+
+
+def test_metadata_must_be_a_json_object():
+    with pytest.raises(ValueError, match="metadata must be a JSON object"):
+        evaluate_case(
+            {
+                "case_id": "scene-invalid",
+                "metadata": "provider-a",
+                "human_ratings": {"voice_naturalness": 3},
+            },
+            base_dir=Path("."),
+        )
