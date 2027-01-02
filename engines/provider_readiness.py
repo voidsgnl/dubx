@@ -55,6 +55,19 @@ def get_provider_readiness() -> dict[str, object]:
                     )
                 ],
             },
+            "adaptation": {
+                "selected": "openai-compatible",
+                "options": [
+                    _hosted_provider(
+                        "dialogue adaptation",
+                        model=os.getenv(
+                            "DUBX_ADAPTATION_MODEL",
+                            os.getenv("DUBX_TRANSLATION_MODEL", "gpt-4o-mini"),
+                        ),
+                        key_configured=key_configured,
+                    )
+                ],
+            },
         },
         "language_catalog": list_languages(),
         "checks": {"credentials_exposed": False, "live_provider_requests_made": False},
