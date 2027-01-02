@@ -20,7 +20,7 @@ from core.voice import (
 )
 from engines.media.audio import AudioExtractionError, _find_source
 from engines.translation.service import TranslationError, get_translation
-from engines.voice.provider import OpenAICompatibleVoiceProvider, PiperVoiceProvider, VoiceProvider
+from engines.voice.provider import OpenAICompatibleVoiceProvider, VoiceProvider
 
 
 class VoiceGenerationError(Exception):
@@ -31,14 +31,14 @@ class VoiceGenerationError(Exception):
 
 @lru_cache(maxsize=1)
 def _get_provider() -> VoiceProvider:
-    selected = os.getenv("DUBX_TTS_PROVIDER", "piper").strip().lower()
-    if selected == "piper":
-        return PiperVoiceProvider()
-    if selected in {"openai", "openai-compatible"}:
-        return OpenAICompatibleVoiceProvider()
-    raise VoiceGenerationError(
-        f"Unknown text-to-speech provider '{selected}'.", 503
-    )
+    """Use the configured hosted TTS API; local model runtimes are not supported."""
+    selected = os.getenv("DUBX_TTS_PROVIDER", "openai-compatible").strip().lower()
+    if selected not in {"openai", "openai-compatible"}:
+        raise VoiceGenerationError(
+            "Local text-to-speech engines have been removed. Configure an OpenAI-compatible API provider.",
+            503,
+        )
+    return OpenAICompatibleVoiceProvider()
 
 
 def _provider_error_status(message: str) -> int:
@@ -157,13 +157,6 @@ async def generate_translation_voices(
         segment_voices.append(voice_id)
 
     provider = _get_provider()
-    if isinstance(provider, PiperVoiceProvider):
-        try:
-            for voice_id in voice_ids:
-                provider.validate_voice(voice_id)
-        except RuntimeError as exc:
-            raise VoiceGenerationError(str(exc), 404) from exc
-
     directory = _voice_dir(media_id)
     directory.mkdir(parents=True, exist_ok=True)
     revision_id = str(uuid.uuid4())
@@ -259,35 +252,16 @@ async def generate_translation_voices(
 
 
 def list_available_voices() -> list[dict[str, str]]:
-    """List configured Piper voices without exposing model filesystem paths."""
-    provider = _get_provider()
-    if provider.name == "openai-compatible":
-        configured = os.getenv(
-            "DUBX_TTS_VOICES",
-            "alloy,ash,coral,echo,fable,onyx,nova,sage,shimmer",
-        )
-        return [
-            {"voice_id": item.strip()}
-            for item in configured.split(",")
-            if re.fullmatch(r"[A-Za-z0-9_.-]+", item.strip())
-        ]
-    root = Path(
-        os.getenv("DUBX_PIPER_VOICES", "models/voices/piper")
-    ).expanduser().resolve()
-    if not root.is_dir():
-        return []
-    voices = []
-    for model in sorted(root.glob("*.onnx")):
-        resolved_model = model.resolve()
-        config = Path(f"{model}.json").resolve()
-        if (
-            resolved_model.is_relative_to(root)
-            and config.is_relative_to(root)
-            and resolved_model.is_file()
-            and config.is_file()
-        ):
-            voices.append({"voice_id": model.stem})
-    return voices
+    """List voice identifiers configured for the hosted TTS provider."""
+    configured = os.getenv(
+        "DUBX_TTS_VOICES",
+        "alloy,ash,coral,echo,fable,onyx,nova,sage,shimmer",
+    )
+    return [
+        {"voice_id": item.strip()}
+        for item in configured.split(",")
+        if re.fullmatch(r"[A-Za-z0-9_.-]+", item.strip())
+    ]
 
 
 def get_voice_revision(media_id: str, revision_id: str) -> dict[str, object]:
