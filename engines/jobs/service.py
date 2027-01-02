@@ -75,8 +75,11 @@ def _schedule(job: ProcessingJob) -> None:
 
 async def _run_job(job_id: str) -> None:
     # One heavyweight job at a time keeps the lightweight local app responsive.
-    async with _worker_semaphore:
-        await _execute_job(job_id)
+    try:
+        async with _worker_semaphore:
+            await _execute_job(job_id)
+    finally:
+        _tasks.pop(job_id, None)
 
 
 async def _execute_job(job_id: str) -> None:
