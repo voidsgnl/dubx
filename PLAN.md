@@ -227,7 +227,8 @@ Build the editing experience around the working processing pipeline.
 - [x] Connect transcript translation creation and translation revision display.
 - [x] Add local voice catalog and generated voice revision views.
 - [x] Connect per-media dubbing settings to the settings API.
-- [ ] Complete interactive editing, audio preview/mix controls, and export workflow integration.
+- [x] Add inline transcript and translation editing with immutable revision saves.
+- [ ] Complete audio preview/mix controls and export workflow integration.
 - [ ] Add processing progress and job lifecycle views.
 
 **Completion criteria:** Users can operate the complete dubbing workflow through the studio without relying on manual API calls.
@@ -311,7 +312,7 @@ A milestone is complete when:
 | Lip synchronization | Shared contracts, host-side worker adapter, and pinned MuseTalk source assessment implemented; concrete GPU worker, face association, API orchestration, and synchronized rendering remain outstanding |
 | Audio mixing | Implemented; automatic dialogue/music/effects stem separation and section-only re-rendering remain outstanding |
 | Final rendering | Standard H.264/AAC export implemented; async jobs and lip-synced rendering remain outstanding |
-| Studio UI | Initial DUBX Studio redesign implemented; project dashboard, media library, subtitle manager, transcript and translation workflows, voice library, provider overview, project settings, and studio workspace are connected to existing APIs |
+| Studio UI | Modern web-first studio with project restoration, media/subtitle workflows, transcript and translation review/editing through immutable revisions, voice library, provider overview, and project settings; audio preview/mix controls and export integration remain outstanding |
 
 > Keep this snapshot synchronized with the actual code. A planned feature should only be marked implemented after it exists and has been verified.
 

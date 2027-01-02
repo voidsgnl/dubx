@@ -12,6 +12,9 @@ def test_studio_shell_and_assets_are_served():
     assert 'id="view-home"' in page.text
     assert 'id="view-studio"' in page.text
     assert 'id="project-list"' in page.text
+    assert 'id="edit-dialogue"' in page.text
+    assert 'id="save-transcript-revision"' in page.text
+    assert 'id="save-translation-revision"' in page.text
     assert "Recent projects" in page.text
     assert "Dashboard" not in page.text
     assert 'data-view="subtitles"' in page.text
@@ -30,3 +33,5 @@ def test_studio_shell_and_assets_are_served():
     assert "dubx:lastProject" in script.text
     assert "/media/" in script.text
     assert "renderDialogue" in script.text
+    assert "/revisions" in script.text
+    assert "readTranscriptEditor" in script.text
