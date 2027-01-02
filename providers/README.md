@@ -32,3 +32,8 @@ Hosted synthesis sends translated dialogue text to the configured provider and i
 5. Document its dependencies, configuration, supported languages, and cost/network requirements.
 
 Provider-specific SDKs and model assets must remain optional. The core installation must not download AI model weights.
+
+
+## Provider readiness
+
+The Studio reads `GET /api/v1/providers/readiness` to report selected adapters, optional local dependencies, installed Argos language routes, and configured voice IDs. Hosted providers are marked configured when `OPENAI_API_KEY` is present; this is a configuration check, not a live connectivity test. The endpoint never returns credentials and does not send dialogue to providers or make paid requests. Hosted language support remains provider-dependent and is not inferred from the starter language catalog.
