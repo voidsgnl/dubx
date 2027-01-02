@@ -17,7 +17,7 @@ from engines.translation.adaptation import (
     OllamaDialogueAdaptationProvider,
 )
 from engines.translation.openai_compatible import OpenAICompatibleTranslationProvider
-from engines.translation.provider import ArgosTranslationProvider, TranslationProvider
+from engines.translation.provider import TranslationProvider
 
 
 class TranslationError(Exception):
@@ -30,15 +30,13 @@ def _get_provider() -> TranslationProvider:
     """Resolve the configured translation adapter without coupling the pipeline to it."""
     import os
 
-    selected = os.getenv("DUBX_TRANSLATION_PROVIDER", "argos").strip().casefold()
-    if selected == "argos":
-        return ArgosTranslationProvider()
-    if selected in {"openai", "openai-compatible"}:
-        return OpenAICompatibleTranslationProvider()
-    raise TranslationError(
-        f"Unknown translation provider {selected!r}. Choose 'argos' or 'openai-compatible'.",
-        503,
-    )
+    selected = os.getenv("DUBX_TRANSLATION_PROVIDER", "openai-compatible").strip().casefold()
+    if selected not in {"openai", "openai-compatible"}:
+        raise TranslationError(
+            "Local translation engines have been removed. Configure an OpenAI-compatible API provider.",
+            503,
+        )
+    return OpenAICompatibleTranslationProvider()
 
 
 @lru_cache(maxsize=1)
