@@ -300,7 +300,7 @@ A milestone is complete when:
 | Upload validation and storage | Implemented |
 | FFprobe media inspection | Implemented |
 | Audio extraction | Implemented |
-| Subtitle ingestion | External and embedded text subtitle import/extraction, immutable subtitle-derived transcript revisions, cue provenance, and signal-level audio alignment reports implemented; runtime verification pending |
+| Subtitle ingestion | External and embedded text subtitle import/extraction, immutable subtitle-derived transcript revisions, cue provenance, signal-level audio diagnostics, and user-reviewed immutable global offset correction implemented; runtime verification pending |
 | Transcription and transcript review | Local provider, revision listing/retrieval/edit API, subtitle-derived revisions and alignment diagnostics implemented; automatic subtitle-first routing and runtime verification remain outstanding |
 | Speaker diarization | Local pyannote adapter, overlap assignment, and API revision flow implemented; verification pending |
 | Translation | Local Argos provider, aligned segment translation, immutable revisions, edit API, and configurable fit review implemented; runtime verification, language-pair evaluation, and concise alternatives pending |
@@ -369,5 +369,5 @@ Agents must distinguish clearly between tests that were run and tests that were 
 - [~] Implement external subtitle import API with file-size, encoding, format and media-ID validation; API tests pending.
 - [x] Discover and extract supported embedded text subtitle streams; bitmap streams are listed but not converted.
 - [x] Create immutable subtitle-derived transcript revisions and cue provenance links.
-- [~] Add deterministic subtitle/audio alignment diagnostics; signal-level checks are implemented, while speech verification, precise offset estimation and UI review status remain outstanding.
+- [~] Add deterministic subtitle/audio alignment diagnostics and timing correction; signal-level checks and user-reviewed global offset preview/application are implemented, while automatic speech-based offset estimation, speech verification and UI review remain outstanding.
 
