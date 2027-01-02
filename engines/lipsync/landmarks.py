@@ -93,7 +93,7 @@ def associate_face_track_to_pose(
     frame_size: tuple[int, int],
     minimum_iou: float = 0.05,
     maximum_center_distance: float = 0.06,
-    ambiguity_margin: float = 0.06,
+    ambiguity_margin: float = 0.12,
     confidence_threshold: float = 0.2,
     minimum_visible_points: int = 8,
 ) -> FaceLandmarkMatch:
