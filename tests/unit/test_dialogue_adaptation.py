@@ -20,7 +20,7 @@ def make_translation(root: Path) -> tuple[str, str]:
         "source_transcript_id": str(uuid.uuid4()),
         "source_language": "en",
         "target_language": "fr",
-        "provider": "argos",
+        "provider": "openai-compatible",
         "segments": [
             {
                 "source_segment_index": 0,
