@@ -177,3 +177,22 @@ Only process media you have the rights to use. Voice replication features must r
 Create a standard dubbed MP4 from a completed audio mix using `POST /api/v1/media/{media_id}/mixes/{mix_id}/render` with `{"mix_id":"<mix_id>","profile":"mp4_h264","preset":"medium","video_crf":20}`. The initial profile encodes H.264/yuv420p video and AAC audio, preserving source dimensions and frame rate. Exports are immutable under `artifacts/exports/<render_id>/`. List them with `GET /api/v1/media/{media_id}/exports`, retrieve metadata with `GET /api/v1/media/{media_id}/exports/{render_id}`, and download with `GET /api/v1/media/{media_id}/exports/{render_id}/video`.
 
 Rendering follows the project setting. Lip-sync OFF (default) retains the source video and replaces its audio. Lip-sync ON is deliberately refused with HTTP 501 until synchronized-video rendering is implemented; DUBX will not silently ignore the selected mode.
+
+
+### One-call standard dubbing export
+
+Once a translation has been converted into a generated voice revision, the standard workflow can mix that dialogue with the source soundtrack and render the final MP4 in one request:
+
+`POST /api/v1/media/{media_id}/dub`
+
+Example body:
+
+```json
+{
+  "voice_revision_id": "<voice-revision-uuid>",
+  "audio_mix": {"background_mode": "auto", "ducking_strength": "medium"},
+  "preset": "medium"
+}
+```
+
+The response contains both immutable mix and export metadata. If rendering fails after mixing, the error identifies the failed stage and includes the retained mix ID so the mix can be inspected or rendered separately. This endpoint starts from an existing generated voice revision; it does not silently perform transcription, translation, or voice generation.

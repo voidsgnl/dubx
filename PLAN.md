@@ -209,6 +209,7 @@ Produce a complete dubbed video.
 - [ ] Report asynchronous render progress and support cancellation.
 - [x] Validate exported video/audio streams, dimensions, and duration with FFprobe.
 - [x] Support immutable export history, metadata retrieval, and video download.
+- [x] Provide a one-call standard dubbing workflow that mixes an existing voice revision and renders the final MP4, returning both artifact records.
 
 **Current implementation:** `engines/rendering/renderer.py` creates an immutable MP4 export from a project-owned audio mix. The initial profile uses H.264/yuv420p video and AAC audio, retains source dimensions/frame rate, and validates output streams and duration. API routes create exports, list history, retrieve metadata, and stream the MP4. Lip-sync OFF is the working standard-dub path. If lip-sync is ON, rendering returns HTTP 501 rather than silently ignoring the setting; synchronized-video rendering still requires the actual MuseTalk worker and face association. Rendering is synchronous with a one-hour timeout; background jobs, progress, cancellation, and more profiles remain outstanding.
 
