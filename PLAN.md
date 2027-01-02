@@ -75,6 +75,7 @@ Allow users to import source videos and inspect their technical properties.
 - `GET /api/v1/projects/{project_id}/media`
 - `POST /api/v1/media/import?project_id={project_id}` (project ID optional; omitted creates a project)
 - `GET /api/v1/media/{media_id}`
+- `GET /api/v1/media/{media_id}/source` (original media preview stream)
 - `POST /api/v1/media/{media_id}/subtitles/import?language={language}`
 - `GET /api/v1/media/{media_id}/subtitles`
 - `POST /api/v1/media/{media_id}/subtitles/{subtitle_id}/transcript`
@@ -222,6 +223,7 @@ Build the editing experience around the working processing pipeline.
 - [x] Implement the DUBX Studio visual system, navigation, project library, media library, and project workspace.
 - [x] Launch into a project-focused welcome screen, show recent projects, and restore the last opened project.
 - [x] Connect project creation, media import, and media listing to the project/media APIs.
+- [x] Stream original source media into the native browser video preview and seek dialogue segments from the editor.
 - [x] Add subtitle track import, embedded subtitle discovery/extraction, and subtitle-derived transcript creation.
 - [x] Connect transcript revision listing and dialogue display to the transcript APIs.
 - [x] Connect transcript translation creation and translation revision display.

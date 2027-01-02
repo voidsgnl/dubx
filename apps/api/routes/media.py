@@ -1,11 +1,13 @@
+import mimetypes
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import FileResponse
 
 from core.dubbing import DubbingSettings
 from core.speech import TranscriptEdit, TranscriptOffsetCorrection
-from engines.media.audio import AudioExtractionError, extract_audio
+from engines.media.audio import AudioExtractionError, _find_source, extract_audio
 from engines.media.service import MediaImportError, import_media
 from engines.media.settings import (
     DubbingSettingsError,
@@ -109,6 +111,16 @@ def create_media_transcript_from_subtitle(media_id: str, subtitle_id: str) -> di
         return create_transcript_from_subtitle(media_id, subtitle_id)
     except TranscriptionError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.get("/{media_id}/source", summary="Stream original source media for studio preview")
+def stream_media_source(media_id: str) -> FileResponse:
+    try:
+        _, source_path = _find_source(media_id)
+    except AudioExtractionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    media_type = mimetypes.guess_type(source_path.name)[0] or "application/octet-stream"
+    return FileResponse(source_path, media_type=media_type)
 
 
 @router.get("/{media_id}", summary="Get imported media metadata")

@@ -11,6 +11,7 @@ def test_studio_shell_and_assets_are_served():
     assert "DUBX Studio" in page.text
     assert 'id="view-home"' in page.text
     assert 'id="view-studio"' in page.text
+    assert 'id="source-video"' in page.text
     assert 'id="project-list"' in page.text
     assert 'id="edit-dialogue"' in page.text
     assert 'id="save-transcript-revision"' in page.text
@@ -28,6 +29,7 @@ def test_studio_shell_and_assets_are_served():
     assert stylesheet.status_code == 200
     assert ".app-shell" in stylesheet.text
     assert ".studio-layout" in stylesheet.text
+    assert "#source-video" in stylesheet.text
     assert ".welcome-hero" in stylesheet.text
     assert "border-radius:16px" in stylesheet.text
 
@@ -36,6 +38,8 @@ def test_studio_shell_and_assets_are_served():
     assert "loadAll" in script.text
     assert "dubx:lastProject" in script.text
     assert "/media/" in script.text
+    assert "/source" in script.text
+    assert "source-video" in script.text
     assert "renderDialogue" in script.text
     assert "/revisions" in script.text
     assert "readTranscriptEditor" in script.text
