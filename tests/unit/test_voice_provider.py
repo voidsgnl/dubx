@@ -110,7 +110,7 @@ def make_wav_bytes() -> bytes:
         audio.setnchannels(1)
         audio.setsampwidth(2)
         audio.setframerate(16000)
-        audio.writeframes(b"\\x00\\x00" * 1600)
+        audio.writeframes(b"\x00\x00" * 1600)
     return buffer.getvalue()
 
 
