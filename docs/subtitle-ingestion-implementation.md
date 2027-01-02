@@ -57,3 +57,15 @@ This is a lightweight signal-level heuristic, not speech recognition or semantic
 ## Boundaries
 
 Subtitle-derived transcripts are candidates for dialogue, not verified speech. The current signal-level alignment diagnostics are implemented, but speech verification, precise lead/lag estimation, interactive review controls and automatic fallback transcription for uncovered intervals remain follow-up work. Runtime tests and FFmpeg integration verification remain pending.
+
+
+## User-reviewed global timing correction
+
+Two endpoints provide a deterministic correction path when a subtitle track is consistently early or late:
+
+- `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/alignment/offset-preview` accepts `{"offset_seconds":-0.25}` and returns every cue's original and proposed timestamps without writing a revision.
+- `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/alignment/offset` accepts the same body and creates an immutable child transcript revision with the shift applied.
+
+Positive offsets move cues later; negative offsets move them earlier. The API rejects a shift if any cue would begin before zero or exceed the media duration tolerance. The server copies the parent segments and adjusts only their timestamps, retaining server-owned speaker and subtitle cue provenance. The parent revision and imported subtitle artifact remain unchanged.
+
+This is a user-specified global correction, not an automatically measured offset. RMS activity diagnostics do not reliably identify dialogue onset/offset and must not be presented as precise timing estimation. Per-cue correction and automatic speech-aware estimation remain future work.
