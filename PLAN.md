@@ -106,18 +106,18 @@ Extract the source audio and prepare a consistent input for speech-processing en
 Turn extracted audio into editable, timestamped dialogue.
 
 - [x] Define a provider-independent speech-recognition interface.
-- [x] Integrate an initial local Faster-Whisper transcription engine (optional dependency).
+- [x] Integrate hosted OpenAI-compatible speech transcription; no local speech model is installed or downloaded.
 - [x] Produce timestamped phrase-level segments.
 - [x] Enable voice-activity filtering to reduce non-speech segments.
 - [x] List imported subtitle tracks and create immutable subtitle-derived transcript revisions with track and cue provenance.
 - [~] Compare subtitle cue windows and inter-cue gaps against local audio activity; flag low-activity cues, active gaps and overlapping cues (signal-level review hints implemented; semantic speech verification and precise automatic offset estimation remains outstanding; the studio exposes a user-reviewed global offset preview and apply action).
 - [x] Add subtitle-first transcript preparation: automatically use one unambiguous imported subtitle track, request a choice when multiple tracks exist, and fall back to speech recognition when none are usable.
-- [~] Add speaker diarization and stable speaker identifiers (local pyannote provider, overlap-based segment assignment, and immutable revision API implemented; execution verification pending).
+- [~] Add remote API-backed speaker diarization; manual speaker assignment is available through transcript editing.
 - [~] Store immutable transcript revisions; add segment-level confidence metadata (implemented; verification pending).
 - [~] Expose transcript data through the API; listing, retrieval, immutable edits, subtitle selection, and subtitle-derived transcript creation are implemented; speaker management and verification remain pending; the studio now exposes diarization and manual speaker-ID editing.
 - [~] Add representative unit and API tests (authored; execution is blocked because project dependencies are unavailable in the environment and network access failed).
 
-**Current implementation:** `GET /api/v1/media/{media_id}/subtitles` lists imported tracks, `POST /api/v1/media/{media_id}/subtitles/{subtitle_id}/transcript` creates an immutable transcript revision from the selected track, and `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/alignment` creates a separate audio-activity alignment report. Transcript-level and segment-level provenance preserve the source subtitle and cue IDs. Editing a segment retains cue provenance only when its timing and text are unchanged. `POST /api/v1/media/{media_id}/transcript` consumes the prepared `artifacts/audio/speech.wav`, returns timestamped segments, and writes a new JSON revision under `artifacts/transcripts/`. Transcript revisions can be listed, retrieved, and edited by creating a child revision; existing revisions are not modified. The local engine is installed with `uv sync --extra speech --group dev`. Its model is loaded lazily and defaults to CPU/int8 with the `small` model. Subtitle alignment currently uses lightweight PCM signal activity only; it flags low-activity cue windows, active gaps and overlaps, and saves a non-destructive report under `artifacts/alignments/`. It does not claim to detect speech or estimate exact subtitle offsets. Speaker diarization and end-to-end verification remain outstanding.
+**Current implementation:** `GET /api/v1/media/{media_id}/subtitles` lists imported tracks, `POST /api/v1/media/{media_id}/subtitles/{subtitle_id}/transcript` creates an immutable transcript revision from the selected track, and `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/alignment` creates a separate audio-activity alignment report. Transcript-level and segment-level provenance preserve the source subtitle and cue IDs. Editing a segment retains cue provenance only when its timing and text are unchanged. `POST /api/v1/media/{media_id}/transcript` consumes the prepared `artifacts/audio/speech.wav`, returns timestamped segments, and writes a new JSON revision under `artifacts/transcripts/`. Transcript revisions can be listed, retrieved, and edited by creating a child revision; existing revisions are not modified. Speech transcription uses the configured hosted API and requires internet access and provider credentials. Subtitle alignment currently uses lightweight PCM signal activity only; it flags low-activity cue windows, active gaps and overlaps, and saves a non-destructive report under `artifacts/alignments/`. It does not claim to detect speech or estimate exact subtitle offsets. Speaker diarization and end-to-end verification remain outstanding.
 
 **Completion criteria:** A user can inspect and correct a transcript with timestamps, confidence metadata, and stable speaker assignments. This phase is not complete until diarization and transcript review are implemented and verified.
 
@@ -128,12 +128,12 @@ Translate dialogue while keeping it suitable for the original scene and timing.
 - [x] Define a provider-independent translation-provider interface.
 - [x] Support source and target language selection through transcript metadata and request input.
 - [x] Translate transcript segments while retaining their timestamps and speaker IDs.
-- [~] Support dialogue adaptation for natural phrasing and approximate speaking duration (configurable character budgets and optional Ollama-generated alternatives are implemented; language-specific rate calibration and quality verification remain outstanding).
+- [~] Support dialogue adaptation for natural phrasing and approximate speaking duration (configurable character budgets and hosted API-generated alternatives are implemented; language-specific rate calibration and quality verification remain outstanding).
 - [x] Preserve segment-to-segment alignment and immutable translation revisions.
 - [x] Add API endpoints to list, retrieve, and edit translation revisions.
-- [~] Establish initial local language-package support through Argos Translate; language-pair installation and quality evaluation remain outstanding.
+- [x] Use hosted OpenAI-compatible translation; language-pair availability is determined by the configured provider.
 
-**Current implementation:** The `translation` optional extra installs Argos Translate. The adapter uses locally installed language routes and exposes a provider-independent interface. `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/translations` creates an immutable translation revision under `artifacts/translations/`. Each translated segment retains its source segment index, timestamps, source text, and speaker ID. Translation revisions can be listed, retrieved, and edited through child revisions; source alignment and speaker metadata are validated and remain unchanged. The fit endpoint reports a caller-configured character budget for each segment's fixed time window. The optional Ollama adaptation endpoint can generate concise alternatives and saves them as immutable child revisions after validating the configured character budget. Runtime tests and language-quality evaluation are still pending.
+**Current implementation:** Translation uses the hosted OpenAI-compatible API through a provider-independent interface. `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/translations` creates an immutable translation revision under `artifacts/translations/`. Each translated segment retains its source segment index, timestamps, source text, and speaker ID. Translation revisions can be listed, retrieved, and edited through child revisions; source alignment and speaker metadata are validated and remain unchanged. The fit endpoint reports a caller-configured character budget for each segment's fixed time window. The hosted chat API adaptation endpoint can generate concise alternatives and saves them as immutable child revisions after validating the configured character budget. Runtime tests and language-quality evaluation are still pending.
 
 **Completion criteria:** A user can review and edit translated dialogue while preserving its connection to the source transcript, and adapt the wording to fit the scene's available speaking time.
 
@@ -143,7 +143,7 @@ Generate dubbed speech for translated dialogue.
 
 - [x] Define a text-to-speech provider interface.
 - [x] Support voice selection and per-speaker voice assignment.
-- [x] Generate audio per dialogue segment through the local Piper CLI adapter.
+- [x] Generate audio per dialogue segment through the hosted OpenAI-compatible TTS adapter.
 - [x] Track generated audio artifacts and their source text in immutable generation manifests.
 - [x] Support regeneration of individual segments as immutable child revisions without rebuilding the entire project.
 - [x] Add speaker voice selection and literal pronunciation override controls for TTS input.
@@ -163,7 +163,7 @@ Improve the expressive quality and fit of generated dialogue.
 - [~] Provide manual timing correction and segment preview (single-segment automatic fit and preview are implemented; interactive timeline editing remains outstanding; the studio exposes per-segment audio preview, regeneration, and timing-fit actions).
 - [x] Record when the current provider does not apply expressive instructions instead of implying that emotion was synthesized.
 
-**Current implementation:** Delivery metadata is persisted in immutable voice manifests with precedence of segment override, speaker profile, then default profile. The timing endpoint compares generated WAV duration with the source segment window and reports `fits`, `too_short`, or `too_long`. Piper applies speaking-rate instructions during synthesis. The timing-fit endpoint uses FFmpeg's `atempo` filter to create a new immutable child revision for a single segment, with a default maximum tempo factor of 1.25 and a configurable tolerance; other segment files and the parent revision remain unchanged. Emotion and delivery labels remain metadata-only in the Piper adapter.
+**Current implementation:** Delivery metadata is persisted in immutable voice manifests with precedence of segment override, speaker profile, then default profile. The timing endpoint compares generated WAV duration with the source segment window and reports `fits`, `too_short`, or `too_long`. The hosted TTS provider applies speaking-rate instructions where supported. The timing-fit endpoint uses FFmpeg's `atempo` filter to create a new immutable child revision for a single segment, with a default maximum tempo factor of 1.25 and a configurable tolerance; other segment files and the parent revision remain unchanged. Emotion and delivery labels remain metadata unless the hosted provider supports them.
 
 **Completion criteria:** Generated dialogue can be reviewed and adjusted to fit the scene with controllable delivery.
 
@@ -172,17 +172,17 @@ Improve the expressive quality and fit of generated dialogue.
 Align visible mouth movement with the generated dialogue.
 
 - [x] Define shared segment-level lip-sync input/result contracts and a provider protocol. The contract carries source timing, speaker identity, optional reviewed face-track selection, confidence, warnings, and an explicit synchronized/skipped outcome.
-- [x] Evaluate suitable implementations and pin the initial backend source revision (`TMElyralab/MuseTalk@69963839c0cdb66f63a6530c98a329dc3015138b`; model weights and third-party assets remain separately provisioned).
+- [ ] Select and integrate a hosted lip-sync API provider; no local model or worker is included.
 - [x] Add a persisted per-project lip-sync setting, defaulting to off, with API read/update endpoints.
-- [~] Associate detected faces with reviewed DWPose person landmarks (geometric association and per-frame MuseTalk crop-selection adapter implemented; upstream worker wiring, speaker-to-face review, and end-to-end validation remain outstanding).
-- [~] Define a versioned isolated worker protocol and host-side subprocess adapter (implemented; tests authored but execution verification remains pending).
+- [ ] Implement remote face-to-speaker association and review using the selected hosted provider.
+- [ ] Implement the hosted lip-sync provider contract and request/response handling.
 - [ ] Generate synchronized video segments with a concrete provider.
 - [ ] Handle scenes with multiple visible speakers, off-screen dialogue, and uncertain face matches.
 - [ ] Provide a way to review synchronization before final rendering.
 
 **Project mode setting:** `GET /api/v1/media/{media_id}/settings/dubbing` reads the project's `lip_sync_enabled` flag; `PUT` updates it. The default is `false` (standard dubbing), and the value is atomically persisted under `settings/dubbing.json` inside that media project's directory. Standard rendering is implemented when the flag is false. When true, rendering returns HTTP 501 until the real synchronized-video path is available.
 
-**Current implementation:** `core/lipsync.py` defines validated segment inputs and explicit results. `engines/lipsync/provider.py` defines the provider boundary. `engines/lipsync/worker.py` implements a host-side `MuseTalkWorkerProvider` that invokes a separately provisioned worker using a versioned JSON-over-stdin protocol, validates input streams and segment bounds with FFprobe, applies a timeout, and validates synchronized output (exactly one video and one dubbed audio stream, with plausible duration). The worker command is trusted server-side configuration and is never accepted from a request. Contract documentation is in `docs/lipsync-worker-protocol.md`. Unit tests have been authored but not executed in this environment. A detector-independent face-tracking and reviewed-selection primitive now assigns run-local IDs from per-frame boxes and fails closed on ambiguous matches or insufficient segment coverage. An optional OpenCV YuNet adapter now converts decoded frames into confidence-scored boxes and `analyze_frame_sequence` feeds those detections directly into the face tracker without adding OpenCV to the API dependencies. A detector-independent DWPose association helper now matches a reviewed face detection to one person's COCO-WholeBody face landmarks (indices 23:91) using landmark-derived bounds, IoU, and normalized center distance; missing, weak, or ambiguous matches fail closed. Synthetic tests cover the association policy. The helper is not yet wired into MuseTalk's frame preprocessing; real-video/model validation and the maintained preprocessing patch remain outstanding; the worker must not claim synchronization until those pieces are integrated. The actual CUDA inference, API endpoint, and end-to-end video generation are still outstanding; the current Intel HD 620 laptop cannot run the selected CUDA-based inference path. Upstream integration assessment is recorded in `docs/musetalk-integration-assessment.md`. The pinned upstream normal inference script loads its own face/pose preprocessing and selects the first pose keypoint set (`keypoints[0]`); it does not accept DUBX's reviewed `face_track_id`. It also shells out to FFmpeg internally and handles per-task exceptions without consistently returning a failing process exit code. Therefore, the upstream script cannot safely be wrapped as-is for DUBX's worker protocol. The DUBX-owned per-frame preprocessing adapter is ready to replace upstream's unconditional first-person selection: the maintained worker must call it for every selected frame and pass its returned pose index, landmarks, and crop box through the crop/mask/blend path. The worker must also replace shell-based FFmpeg calls with safe subprocesses and propagate failures; multi-face scenes must be explicitly skipped whenever per-frame association is uncertain.
+**Current implementation:** `core/lipsync.py` defines validated segment inputs and explicit results. `engines/lipsync/provider.py` defines the provider boundary. No local lip-sync engine or worker is included. The project-level setting is retained, but synchronized rendering remains unavailable until a hosted lip-sync provider and rendering integration are implemented.
 
 **Completion criteria:** Supported scenes can be synchronized and previewed, with unsupported scenes handled gracefully.
 
@@ -213,7 +213,7 @@ Produce a complete dubbed video.
 - [x] Support immutable export history, metadata retrieval, and video download.
 - [x] Provide a one-call standard dubbing workflow that mixes an existing voice revision and renders the final MP4, returning both artifact records.
 
-**Current implementation:** `engines/rendering/renderer.py` creates an immutable MP4 export from a project-owned audio mix. The initial profile uses H.264/yuv420p video and AAC audio, retains source dimensions/frame rate, and validates output streams and duration. API routes create exports, list history, retrieve metadata, and stream the MP4. Lip-sync OFF is the working standard-dub path. If lip-sync is ON, rendering returns HTTP 501 rather than silently ignoring the setting; synchronized-video rendering still requires the actual MuseTalk worker and face association. Rendering is synchronous with a one-hour timeout; background jobs, progress, cancellation, and more profiles remain outstanding.
+**Current implementation:** `engines/rendering/renderer.py` creates an immutable MP4 export from a project-owned audio mix. The initial profile uses H.264/yuv420p video and AAC audio, retains source dimensions/frame rate, and validates output streams and duration. API routes create exports, list history, retrieve metadata, and stream the MP4. Lip-sync OFF is the working standard-dub path. If lip-sync is ON, rendering returns HTTP 501 rather than silently ignoring the setting; synchronized-video rendering requires a hosted lip-sync provider and remote face-association integration. Rendering is synchronous with a one-hour timeout; background jobs, progress, cancellation, and more profiles remain outstanding.
 
 **Completion criteria:** A user can render and play a complete standard dubbed video in the selected target language; the lip-sync path becomes available after real synchronization is integrated.
 
@@ -228,10 +228,10 @@ Build the editing experience around the working processing pipeline.
 - [x] Add subtitle track import, embedded subtitle discovery/extraction, and subtitle-derived transcript creation.
 - [x] Connect transcript revision listing and dialogue display to the transcript APIs.
 - [x] Connect transcript translation creation and translation revision display.
-- [x] Add local voice catalog and generated voice revision views.
+- [x] Add hosted voice catalog and generated voice revision views.
 - [x] Connect per-media dubbing settings to the settings API.
 - [x] Add inline transcript and translation editing with immutable revision saves.
-- [x] Connect voice generation to installed voice selection and translation revisions.
+- [x] Connect voice generation to hosted voice selection and translation revisions.
 - [x] Add generated dialogue preview, configurable soundtrack mixing, and mixed-audio preview.
 - [x] Connect final MP4 rendering, export history, and download links to rendering APIs.
 - [x] Add persisted processing jobs with stage/status, measured voice-generation progress, cancellation, retry, startup recovery, and Studio job monitoring. Mix/render progress remains indeterminate until completion.
@@ -243,13 +243,13 @@ Build the editing experience around the working processing pipeline.
 Improve scale, language coverage, extensibility, and reliability.
 
 - [x] Add a starter language catalog for English, Spanish, French, Chichewa, Portuguese, and Swahili, with API discovery and Studio target-language population. Provider-specific language-pair availability remains dynamic.
-- [x] Add a hosted OpenAI-compatible translation adapter alongside the optional offline Argos adapter, selected through environment configuration.
+- [x] Add a hosted OpenAI-compatible translation adapter.
 - [x] Document provider contracts, configuration, optional dependencies, network requirements, and hosted API cost considerations.
 - [x] Add a hosted OpenAI-compatible transcription adapter behind the existing speech-recognition protocol; hosted audio uploads are currently limited to 25 MiB.
-- [x] Add an OpenAI-compatible hosted text-to-speech adapter behind the provider-neutral voice ID contract; Piper remains the default local provider.
+- [x] Make the hosted OpenAI-compatible TTS adapter the only voice-generation engine.
 - [ ] Add more language packs and evaluate language-specific quality with real dialogue samples.
 - [ ] Add provider and engine plugin discovery beyond the current explicit adapter selection.
-- [x] Add a provider-readiness API and Studio view for selected adapters, local dependency status, installed Argos routes, and configured voice IDs; hosted connectivity remains untested until a real request.
+- [x] Add a provider-readiness API and Studio view for hosted API configuration; live connectivity is checked during actual operations.
 - [ ] Add batch project processing.
 - [ ] Add optional GPU acceleration and hardware-aware execution.
 - [ ] Add resource management for large media and limited-memory systems.
@@ -262,7 +262,7 @@ Improve scale, language coverage, extensibility, and reliability.
 
 **Continue Phase 12 — complete API-first provider coverage.**
 
-The starter language catalog, optional hosted translation adapter, optional hosted timestamped-transcription adapter, and optional hosted text-to-speech adapter are implemented. Provider readiness and locally verifiable language-pair availability are now exposed through the API and Studio. Next, evaluate quality with real dialogue samples before expanding the declared language coverage.
+The starter language catalog and hosted transcription, translation, dialogue-adaptation and TTS adapters are implemented. Provider readiness and locally verifiable language-pair availability are now exposed through the API and Studio. Next, evaluate quality with real dialogue samples before expanding the declared language coverage.
 
 The standard installation must remain lightweight: no large model downloads, no mandatory hosted subscription, and no unnecessary background services.
 
@@ -315,11 +315,11 @@ A milestone is complete when:
 | Audio extraction | Implemented |
 | Subtitle ingestion | External and embedded text subtitle import/extraction, immutable subtitle-derived transcript revisions, cue provenance, signal-level audio diagnostics, and user-reviewed immutable global offset correction implemented; runtime verification pending |
 | Transcription and transcript review | Local and hosted providers, revision listing/retrieval/edit API, subtitle-derived revisions, alignment diagnostics, and subtitle-first preparation routing implemented; real-media quality verification remains outstanding |
-| Speaker diarization | Local pyannote adapter, overlap assignment, and API revision flow implemented; verification pending |
-| Translation | Optional offline Argos and configurable OpenAI-compatible hosted adapters; six-language starter catalog, ISO/BCP-47 normalization, aligned segment translation, immutable revisions, edit API, and fit review implemented; provider runtime and language-quality verification pending |
-| Voice generation | Provider-neutral voice ID contract, default local Piper provider, optional OpenAI-compatible hosted WAV synthesis, per-speaker assignments, pronunciation overrides, per-segment WAV artifacts, audio preview, immutable manifests, single-segment regeneration, delivery metadata, and timing assessment implemented; runtime verification pending |
-| Emotion, delivery, and timing | Piper speaking-rate control, duration assessment, and conservative FFmpeg single-segment timing fit implemented; expressive emotion synthesis and interactive timeline editing remain outstanding |
-| Lip synchronization | Shared contracts, host-side worker adapter, and pinned MuseTalk source assessment implemented; concrete GPU worker, face association, API orchestration, and synchronized rendering remain outstanding |
+| Speaker diarization | Manual speaker assignment supported; remote API provider pending |
+| Translation | Hosted OpenAI-compatible adapter; six-language starter catalog, language normalization, aligned translation, immutable revisions, editing and fit review implemented |
+| Voice generation | Hosted OpenAI-compatible TTS, per-speaker assignments, pronunciation overrides, per-segment WAV artifacts, immutable manifests, regeneration and timing assessment implemented |
+| Emotion, delivery, and timing | Hosted speaking-rate control where supported, duration assessment, and FFmpeg timing fit implemented; expressive emotion support depends on provider |
+| Lip synchronization | Shared provider contract and project setting retained; hosted provider and synchronized rendering pending |
 | Audio mixing | Implemented; automatic dialogue/music/effects stem separation and section-only re-rendering remain outstanding |
 | Final rendering | Standard H.264/AAC export implemented; async jobs and lip-synced rendering remain outstanding |
 | Studio UI | Modern web-first Studio with a recent-project welcome screen, last-project restoration, responsive navigation, accessible controls, media/subtitle workflows, transcript and translation revision editing, source-video preview, voice generation, measured job progress, soundtrack mixing, and final export |
