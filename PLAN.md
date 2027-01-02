@@ -4,7 +4,7 @@
 >
 > **Tagline:** Every voice. Every language. Every story.
 >
-> **Project status:** Early development. Media ingestion, audio extraction, translation review, and the initial local Piper voice-generation path are implemented. Transcription, diarization, translation, and voice generation still require runtime verification on a configured machine.
+> **Project status:** Early development. Media ingestion, audio extraction, subtitle workflows, hosted transcription, hosted translation, hosted dialogue adaptation, hosted TTS, mixing and standard rendering are implemented; real-provider and real-media verification remains outstanding. Remote diarization and lip-sync providers remain to be integrated.
 
 This document is the working development plan for DUBX. It records the intended build order, deliverables, and completion criteria. Update the checkboxes as features are implemented and verified.
 
@@ -244,8 +244,8 @@ Improve scale, language coverage, extensibility, and reliability.
 
 - [x] Add a starter language catalog for English, Spanish, French, Chichewa, Portuguese, and Swahili, with API discovery and Studio target-language population. Provider-specific language-pair availability remains dynamic.
 - [x] Add a hosted OpenAI-compatible translation adapter.
-- [x] Document provider contracts, configuration, optional dependencies, network requirements, and hosted API cost considerations.
-- [x] Add a hosted OpenAI-compatible transcription adapter behind the existing speech-recognition protocol; hosted audio uploads are currently limited to 25 MiB.
+- [x] Document hosted provider contracts, configuration, network requirements, and API cost considerations.
+- [x] Make the hosted OpenAI-compatible transcription adapter the only speech-recognition engine; hosted audio uploads are currently limited to 25 MiB.
 - [x] Make the hosted OpenAI-compatible TTS adapter the only voice-generation engine.
 - [ ] Add more language packs and evaluate language-specific quality with real dialogue samples.
 - [ ] Add provider and engine plugin discovery beyond the current explicit adapter selection.
@@ -314,7 +314,7 @@ A milestone is complete when:
 | FFprobe media inspection | Implemented |
 | Audio extraction | Implemented |
 | Subtitle ingestion | External and embedded text subtitle import/extraction, immutable subtitle-derived transcript revisions, cue provenance, signal-level audio diagnostics, and user-reviewed immutable global offset correction implemented; runtime verification pending |
-| Transcription and transcript review | Local and hosted providers, revision listing/retrieval/edit API, subtitle-derived revisions, alignment diagnostics, and subtitle-first preparation routing implemented; real-media quality verification remains outstanding |
+| Transcription and transcript review | Hosted provider, revision listing/retrieval/edit API, subtitle-derived revisions, alignment diagnostics, and subtitle-first preparation routing implemented; real-media quality verification remains outstanding |
 | Speaker diarization | Manual speaker assignment supported; remote API provider pending |
 | Translation | Hosted OpenAI-compatible adapter; six-language starter catalog, language normalization, aligned translation, immutable revisions, editing and fit review implemented |
 | Voice generation | Hosted OpenAI-compatible TTS, per-speaker assignments, pronunciation overrides, per-segment WAV artifacts, immutable manifests, regeneration and timing assessment implemented |
