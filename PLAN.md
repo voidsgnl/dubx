@@ -219,7 +219,8 @@ Produce a complete dubbed video.
 
 Build the editing experience around the working processing pipeline.
 
-- [x] Implement the DUBX Studio visual system, navigation, dashboard, project library, media library, and project workspace.
+- [x] Implement the DUBX Studio visual system, navigation, project library, media library, and project workspace.
+- [x] Launch into a project-focused welcome screen, show recent projects, and restore the last opened project.
 - [x] Connect project creation, media import, and media listing to the project/media APIs.
 - [x] Add subtitle track import, embedded subtitle discovery/extraction, and subtitle-derived transcript creation.
 - [x] Connect transcript revision listing and dialogue display to the transcript APIs.
