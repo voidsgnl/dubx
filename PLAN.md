@@ -78,6 +78,7 @@ Allow users to import source videos and inspect their technical properties.
 - `POST /api/v1/media/{media_id}/subtitles/import?language={language}`
 - `GET /api/v1/media/{media_id}/subtitles`
 - `POST /api/v1/media/{media_id}/subtitles/{subtitle_id}/transcript`
+- `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/alignment`
 - `GET /api/v1/media/{media_id}/subtitles/embedded`
 - `POST /api/v1/media/{media_id}/subtitles/embedded/{stream_index}/extract`
 - `POST /api/v1/media/{media_id}/audio`
@@ -107,14 +108,14 @@ Turn extracted audio into editable, timestamped dialogue.
 - [x] Produce timestamped phrase-level segments.
 - [x] Enable voice-activity filtering to reduce non-speech segments.
 - [x] List imported subtitle tracks and create immutable subtitle-derived transcript revisions with track and cue provenance.
-- [ ] Align subtitle cues against audio and flag missing, mistimed, or questionable intervals.
+- [~] Compare subtitle cue windows and inter-cue gaps against local audio activity; flag low-activity cues, active gaps and overlapping cues (signal-level review hints implemented; semantic speech verification and precise offset estimation remain outstanding).
 - [ ] Prefer validated subtitles over full-movie transcription; use transcription APIs only for uncovered or uncertain intervals, or when no usable subtitles exist.
 - [~] Add speaker diarization and stable speaker identifiers (local pyannote provider, overlap-based segment assignment, and immutable revision API implemented; execution verification pending).
 - [~] Store immutable transcript revisions; add segment-level confidence metadata (implemented; verification pending).
 - [~] Expose transcript data through the API; listing, retrieval, immutable edits, subtitle selection, and subtitle-derived transcript creation are implemented; speaker management and verification remain pending.
 - [~] Add representative unit and API tests (authored; execution is blocked because project dependencies are unavailable in the environment and network access failed).
 
-**Current implementation:** `GET /api/v1/media/{media_id}/subtitles` lists imported tracks, and `POST /api/v1/media/{media_id}/subtitles/{subtitle_id}/transcript` creates an immutable transcript revision from the selected track. Transcript-level and segment-level provenance preserve the source subtitle and cue IDs. Editing a segment retains cue provenance only when its timing and text are unchanged. `POST /api/v1/media/{media_id}/transcript` consumes the prepared `artifacts/audio/speech.wav`, returns timestamped segments, and writes a new JSON revision under `artifacts/transcripts/`. Transcript revisions can be listed, retrieved, and edited by creating a child revision; existing revisions are not modified. The local engine is installed with `uv sync --extra speech --group dev`. Its model is loaded lazily and defaults to CPU/int8 with the `small` model. Speaker diarization and end-to-end verification remain outstanding.
+**Current implementation:** `GET /api/v1/media/{media_id}/subtitles` lists imported tracks, and `POST /api/v1/media/{media_id}/subtitles/{subtitle_id}/transcript` creates an immutable transcript revision from the selected track. Transcript-level and segment-level provenance preserve the source subtitle and cue IDs. Editing a segment retains cue provenance only when its timing and text are unchanged. `POST /api/v1/media/{media_id}/transcript` consumes the prepared `artifacts/audio/speech.wav`, returns timestamped segments, and writes a new JSON revision under `artifacts/transcripts/`. Transcript revisions can be listed, retrieved, and edited by creating a child revision; existing revisions are not modified. The local engine is installed with `uv sync --extra speech --group dev`. Its model is loaded lazily and defaults to CPU/int8 with the `small` model. Subtitle alignment currently uses lightweight PCM signal activity only; it flags low-activity cue windows, active gaps and overlaps, and saves a non-destructive report under `artifacts/alignments/`. It does not claim to detect speech or estimate exact subtitle offsets. Speaker diarization and end-to-end verification remain outstanding.
 
 **Completion criteria:** A user can inspect and correct a transcript with timestamps, confidence metadata, and stable speaker assignments. This phase is not complete until diarization and transcript review are implemented and verified.
 
