@@ -138,6 +138,23 @@ def get_media_voice_segment_audio(
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
+@router.post(
+    "/{media_id}/voices/{revision_id}/segments/{segment_index}/fit",
+    status_code=status.HTTP_201_CREATED,
+    summary="Fit one generated voice segment to its source timing",
+)
+def fit_media_voice_segment_timing(
+    media_id: str,
+    revision_id: str,
+    segment_index: int,
+    request: VoiceSegmentTimingFitRequest,
+) -> dict[str, object]:
+    try:
+        return fit_voice_segment_timing(media_id, revision_id, segment_index, request)
+    except VoiceGenerationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
 @router.get("/{media_id}/voices/{revision_id}", summary="Retrieve a generated voice revision")
 def get_media_voice_revision(media_id: str, revision_id: str) -> dict[str, object]:
     try:

@@ -1,5 +1,5 @@
 const API="/api/v1", $=id=>document.getElementById(id);
-let projects=[],allMedia=[],selectedProject=null,selectedMedia=null,transcripts=[],translations=[],currentTranscript=null,currentTranslation=null,toastTimer,hasBootstrapped=false,editingDialogue=false;
+let projects=[],allMedia=[],selectedProject=null,selectedMedia=null,transcripts=[],translations=[],currentTranscript=null,currentTranslation=null,toastTimer,hasBootstrapped=false,editingDialogue=false,pendingOffsetPreview=null;
 async function api(path,options={}){const r=await fetch(API+path,options),type=r.headers.get("content-type")||"",data=type.includes("json")?await r.json():await r.text();if(!r.ok){const d=data&&typeof data==="object"?data.detail:data;throw new Error(typeof d==="string"?d:JSON.stringify(d)||"Request failed ("+r.status+")")}return data}
 function toast(message,error=false){const el=$("toast");el.textContent=message;el.className="toast show"+(error?" error":"");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.className="toast",4200)}
 function status(message){$("studio-status").textContent=message}
@@ -22,11 +22,27 @@ function fillMediaSelect(kind){const project=$(kind+"-project").value,s=$(kind+"
 function syncSelector(kind){const p=$(kind+"-project");if(selectedProject)p.value=selectedProject.project_id;fillMediaSelect(kind);const m=$(kind+"-media");if(selectedMedia&&m.querySelector('option[value="'+CSS.escape(selectedMedia.media_id)+'"]'))m.value=selectedMedia.media_id}
 async function openProject(projectId,mediaId=null){selectedProject=projects.find(p=>p.project_id===projectId);if(!selectedProject)return;editingDialogue=false;localStorage.setItem("dubx:lastProject",projectId);const assets=mediaFor(projectId);selectedMedia=assets.find(m=>m.media_id===mediaId)||assets[0]||null;$("studio-project-name").textContent=selectedProject.name;const mediaSelect=$("studio-media-select");mediaSelect.replaceChildren();assets.forEach(m=>mediaSelect.add(new Option(m.filename,m.media_id)));mediaSelect.value=selectedMedia?.media_id||"";mediaSelect.disabled=!assets.length;showView("studio");await loadWorkspace()}
 function clearEditor(){const player=$("source-video"),placeholder=$("preview-placeholder");if(selectedMedia){const source=API+"/media/"+selectedMedia.media_id+"/source";if(player.getAttribute("src")!==source){player.src=source;player.load()}player.hidden=false;placeholder.hidden=true;}else{player.pause();player.removeAttribute("src");player.load();player.hidden=true;placeholder.hidden=false;}$("preview-current-time").textContent="00:00:00.0";["dialogue-list","video-track","audio-track","dialogue-track","subtitle-track"].forEach(id=>$(id).replaceChildren());$("dialogue-list").append(Object.assign(document.createElement("div"),{className:"empty-state",textContent:"Select a media asset to load dialogue."}));$("preview-filename").textContent=selectedMedia?.filename||"No source media selected";$("inspector-filename").textContent=selectedMedia?.filename||"—";$("inspector-duration").textContent=selectedMedia?fmtDuration(selectedMedia.duration_seconds):"—";$("inspector-format").textContent=selectedMedia?.format||"—";$("preview-duration").textContent=selectedMedia?fmtTime(selectedMedia.duration_seconds):"00:00:00.000";$("timeline-duration").textContent=selectedMedia?fmtDuration(selectedMedia.duration_seconds):"00:00";$("source-language").textContent=(selectedProject?.source_language||"SOURCE").toUpperCase();$("step-subtitles").textContent="2";$("step-translation").textContent="3";$("step-voice").textContent="4"}
-async function loadWorkspace(){clearEditor();if(!selectedMedia){status("Import a source video to begin this project.");return}status("Loading project assets…");try{const [sub,trs,trans,voices]=await Promise.all([api("/media/"+selectedMedia.media_id+"/subtitles"),api("/media/"+selectedMedia.media_id+"/transcripts"),api("/media/"+selectedMedia.media_id+"/translations"),api("/media/"+selectedMedia.media_id+"/voices")]);transcripts=trs;translations=trans;fillRevisionSelectors();if(transcripts.length){const latest=transcripts[transcripts.length-1].transcript_id;$("editor-transcript").value=latest;$("transcript-select").value=latest}if(translations.length)$("editor-translation").value=translations[translations.length-1].translation_id;await renderDialogue();$("step-subtitles").textContent=sub.length||trs.length?"✓":"2";$("step-translation").textContent=trans.length?"✓":"3";$("step-voice").textContent=voices.length?"✓":"4";status("Workspace loaded.");}catch(e){status("Could not load workspace data: "+e.message)}}
+async function loadWorkspace(){
+ clearEditor();if(!selectedMedia){status("Import a source video to begin this project.");return}
+ status("Loading project assets…");const mid=selectedMedia.media_id;
+ const results=await Promise.allSettled([
+  api("/media/"+mid+"/subtitles"),api("/media/"+mid+"/transcripts"),
+  api("/media/"+mid+"/translations"),api("/media/"+mid+"/voices")
+ ]);
+ const value=index=>results[index].status==="fulfilled"?results[index].value:[];
+ const [sub,trs,trans,voices]=[0,1,2,3].map(value);
+ transcripts=trs;translations=trans;fillRevisionSelectors();
+ if(transcripts.length){const latest=transcripts[transcripts.length-1].transcript_id;$("editor-transcript").value=latest;$("transcript-select").value=latest}
+ if(translations.length)$("editor-translation").value=translations[translations.length-1].translation_id;
+ await renderDialogue();$("step-subtitles").textContent=sub.length||trs.length?"✓":"2";
+ $("step-translation").textContent=trans.length?"✓":"3";$("step-voice").textContent=voices.length?"✓":"4";
+ const failed=results.filter(item=>item.status==="rejected").length;
+ status(failed?"Workspace loaded with "+failed+" unavailable data source(s).":"Workspace loaded.");
+}
 function fillRevisionSelectors(){["editor-transcript","transcript-select"].forEach(id=>{const s=$(id),old=s.value;s.replaceChildren(new Option(id==="transcript-select"?"Select transcript revision":"Transcript revision",""));transcripts.forEach(t=>s.add(new Option((t.source_kind==="subtitle"?"SUBTITLE · ":"TRANSCRIPT · ")+fmtDate(t.created_at)+" · "+t.segment_count+" lines",t.transcript_id)));if(transcripts.some(t=>t.transcript_id===old))s.value=old});const s=$("editor-translation"),old=s.value;s.replaceChildren(new Option("Translation revision",""));translations.forEach(t=>s.add(new Option((t.source_language||"")+" → "+(t.target_language||"")+" · "+fmtDate(t.created_at),t.translation_id)));if(translations.some(t=>t.translation_id===old))s.value=old}
 async function renderDialogue(){
  const list=$("dialogue-list");list.replaceChildren();
- const tid=$("editor-transcript").value||$("transcript-select").value;
+ const tid=$("transcript-select").value||$("editor-transcript").value;
  if(!selectedMedia||!tid){currentTranscript=null;currentTranslation=null;setDialogueActions();safe(list,"div","empty-state","Select a transcript revision to view dialogue segments.");return}
  try{
   currentTranscript=await api("/media/"+selectedMedia.media_id+"/transcripts/"+tid);
@@ -117,13 +133,29 @@ async function refreshVoiceView(){
  translationsList.forEach(t=>$("voice-translation").add(new Option((t.source_language||"")+" → "+(t.target_language||"")+" · "+fmtDate(t.created_at),t.translation_id)));
  if(translationsList.length)$("voice-translation").value=translationsList[translationsList.length-1].translation_id;
  try{revisions=await api("/media/"+mid+"/voices");}catch(e){safe(rev,"div","empty-state",e.message)}
- revisions.forEach(v=>{
+ for(const v of revisions){
   $("mix-voice-revision").add(new Option((v.target_language||"Voice")+" · "+fmtDate(v.created_at),v.voice_revision_id));
-  const row=safe(rev,"div","data-row"),body=safe(row,"div","data-row-main");
-  safe(body,"b","",(v.target_language||"Dubbed voice")+" · "+String(v.segment_count||0)+" segments");
-  safe(body,"small","",fmtDate(v.created_at)+" · Generated voice");
-  if(v.segment_count>0){const audio=safe(row,"audio","voice-preview");audio.controls=true;audio.preload="none";audio.src=API+"/media/"+mid+"/voices/"+v.voice_revision_id+"/segments/0/audio";audio.setAttribute("aria-label","Preview first generated dialogue segment")}
- });
+  const card=safe(rev,"details","voice-revision-card"),summary=safe(card,"summary","voice-revision-summary");
+  safe(summary,"b","",(v.target_language||"Dubbed voice")+" · "+String(v.segment_count||0)+" segments");
+  safe(summary,"small","",fmtDate(v.created_at)+" · Open takes");
+  try{
+   const [detail,timing]=await Promise.all([api("/media/"+mid+"/voices/"+v.voice_revision_id),api("/media/"+mid+"/voices/"+v.voice_revision_id+"/timing")]);
+   const list=safe(card,"div","voice-segment-list");
+   (detail.segments||[]).forEach((segment,index)=>{
+    const item=safe(list,"article","voice-segment-card"),info=safe(item,"div","voice-segment-info");
+    safe(info,"b","",(segment.speaker_id||"Unassigned speaker")+" · "+(segment.voice_id||"Voice"));
+    safe(info,"p","",segment.translated_text||segment.source_text||"");
+    const fit=timing.segments?.[index]?.fit||"unavailable";
+    safe(info,"small","",fmtTime(segment.start)+" – "+fmtTime(segment.end)+" · "+Number(segment.duration_seconds||0).toFixed(2)+"s · "+fit.replaceAll("_"," "));
+    const audio=safe(item,"audio","voice-preview");audio.controls=true;audio.preload="none";audio.src=API+"/media/"+mid+"/voices/"+v.voice_revision_id+"/segments/"+index+"/audio";audio.setAttribute("aria-label","Preview dialogue segment "+(index+1));
+    const actions=safe(item,"div","voice-segment-actions");
+    const regenerate=safe(actions,"button","btn btn-secondary","Regenerate take");
+    regenerate.addEventListener("click",async()=>{regenerate.disabled=true;try{await api("/media/"+mid+"/voices/"+v.voice_revision_id+"/segments/"+index+"/regenerate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({voice_id:$("voice-default-model").value||null})});toast("New voice take generated.");await refreshVoiceView()}catch(e){toast(e.message,true)}finally{regenerate.disabled=false}});
+    const fitButton=safe(actions,"button","btn btn-secondary","Fit timing");fitButton.disabled=fit==="fits"||fit==="unavailable";
+    fitButton.addEventListener("click",async()=>{fitButton.disabled=true;try{await api("/media/"+mid+"/voices/"+v.voice_revision_id+"/segments/"+index+"/fit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tolerance_ratio:0.1,max_tempo_factor:1.25})});toast("Timing-adjusted voice revision created.");await refreshVoiceView()}catch(e){toast(e.message,true);fitButton.disabled=false}});
+   });
+  }catch(e){safe(card,"p","panel-hint","Could not load voice takes: "+e.message)}
+ }
  if(!revisions.length)safe(rev,"div","empty-state","Generate dialogue from a translation revision to create voice takes.");
  const lastMix=localStorage.getItem("dubx:lastMix:"+mid);
  if(lastMix){try{const mix=await api("/media/"+mid+"/mixes/"+lastMix);$("mix-preview").src=API+"/media/"+mid+"/mixes/"+lastMix+"/audio";$("mix-summary").textContent="Latest mix · "+fmtDuration(mix.duration_seconds)+" · "+mix.dialogue_segment_count+" dialogue segments";}catch(e){localStorage.removeItem("dubx:lastMix:"+mid)}}
@@ -151,12 +183,43 @@ $("refresh-button").addEventListener("click",loadAll);
 $("media-search").addEventListener("input",renderMediaLibrary);
 $("subtitle-project").addEventListener("change",()=>fillMediaSelect("subtitle"));$("voice-project").addEventListener("change",()=>{fillMediaSelect("voice");refreshVoiceView()});$("settings-project").addEventListener("change",()=>fillMediaSelect("settings"));
 $("subtitle-refresh").addEventListener("click",loadSubtitlesAndTranscripts);
+
+async function selectedTranscriptId(){return $("transcript-select").value||$("editor-transcript").value}
+$("diarize-transcript").addEventListener("click",async()=>{
+ const mid=$("subtitle-media").value||selectedMedia?.media_id,tid=await selectedTranscriptId(),button=$("diarize-transcript");
+ if(!mid||!tid){toast("Select a transcript revision first.",true);return}
+ button.disabled=true;button.textContent="Detecting speakers…";
+ try{const result=await api("/media/"+mid+"/transcripts/"+tid+"/diarize",{method:"POST"});transcripts=await api("/media/"+mid+"/transcripts");fillRevisionSelectors();$("transcript-select").value=result.transcript_id;$("editor-transcript").value=result.transcript_id;selectedMedia=allMedia.find(m=>m.media_id===mid)||selectedMedia;await renderDialogue();$("transcript-summary").textContent="Speaker assignments saved as a new transcript revision.";toast("Speaker assignment completed.")}
+ catch(e){toast(e.message,true)}finally{button.disabled=false;button.textContent="Detect speakers"}
+});
+$("analyze-alignment").addEventListener("click",async()=>{
+ const mid=$("subtitle-media").value||selectedMedia?.media_id,tid=await selectedTranscriptId(),host=$("alignment-report"),button=$("analyze-alignment");
+ if(!mid||!tid){toast("Select a subtitle-derived transcript revision first.",true);return}
+ button.disabled=true;button.textContent="Checking timing…";host.replaceChildren();
+ try{const report=await api("/media/"+mid+"/transcripts/"+tid+"/alignment",{method:"POST"});safe(host,"h3","","Timing review · "+report.summary.review_count+" items to review");safe(host,"p","panel-hint",report.summary.cue_count+" cues checked · "+report.summary.info_count+" informational findings · Audio activity only; speech is not verified.");(report.findings||[]).filter(f=>f.severity==="review").slice(0,12).forEach(f=>safe(host,"p","alignment-finding",fmtTime(f.start)+" · "+f.message));toast("Subtitle timing analysis completed.")}
+ catch(e){safe(host,"p","alignment-finding",e.message);toast(e.message,true)}finally{button.disabled=false;button.textContent="Check subtitle timing"}
+});
+$("preview-offset").addEventListener("click",async()=>{
+ const mid=$("subtitle-media").value||selectedMedia?.media_id,tid=await selectedTranscriptId(),offset=Number($("transcript-offset").value),host=$("alignment-report");
+ if(!mid||!tid||!Number.isFinite(offset)){toast("Select a transcript and enter a valid timing offset.",true);return}
+ try{const preview=await api("/media/"+mid+"/transcripts/"+tid+"/alignment/offset-preview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({offset_seconds:offset})});pendingOffsetPreview={mediaId:mid,transcriptId:tid,offset};$("apply-offset").disabled=false;host.replaceChildren();safe(host,"h3","","Offset preview · "+preview.segment_count+" dialogue cues");safe(host,"p","panel-hint","Proposed shift: "+(offset>=0?"+":"")+offset.toFixed(2)+" seconds. Existing revisions remain unchanged until you apply it.");preview.segments.slice(0,3).forEach(item=>safe(host,"p","alignment-finding",fmtTime(item.original_start)+" → "+fmtTime(item.proposed_start)+" · "+item.text));toast("Timing offset preview ready.")}
+ catch(e){pendingOffsetPreview=null;$("apply-offset").disabled=true;safe(host,"p","alignment-finding",e.message);toast(e.message,true)}
+});
+$("apply-offset").addEventListener("click",async()=>{
+ const pending=pendingOffsetPreview,button=$("apply-offset");
+ if(!pending||pending.mediaId!==($("subtitle-media").value||selectedMedia?.media_id)||pending.transcriptId!==await selectedTranscriptId()||pending.offset!==Number($("transcript-offset").value)){toast("Preview the current timing shift again before applying it.",true);return}
+ button.disabled=true;
+ try{const result=await api("/media/"+pending.mediaId+"/transcripts/"+pending.transcriptId+"/alignment/offset",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({offset_seconds:pending.offset})});pendingOffsetPreview=null;transcripts=await api("/media/"+pending.mediaId+"/transcripts");fillRevisionSelectors();$("transcript-select").value=result.transcript_id;$("editor-transcript").value=result.transcript_id;await renderDialogue();$("transcript-summary").textContent="Timing correction saved as a new immutable transcript revision.";toast("Timing correction applied.")}
+ catch(e){toast(e.message,true);button.disabled=false}
+});
+
 $("subtitle-media").addEventListener("change",loadSubtitlesAndTranscripts);
 $("subtitle-file").addEventListener("change",async e=>{const file=e.target.files[0],mid=$("subtitle-media").value;if(!file||!mid){toast("Select a media asset first.",true);e.target.value="";return}try{const fd=new FormData();fd.append("file",file);await api("/media/"+mid+"/subtitles/import",{method:"POST",body:fd});toast("Subtitle imported.");e.target.value="";await loadSubtitleTracks();await loadWorkspace()}catch(err){toast(err.message,true)}});
 $("extract-audio").addEventListener("click",async()=>{const mid=$("subtitle-media").value||selectedMedia?.media_id;if(!mid){toast("Select media first.",true);return}try{await api("/media/"+mid+"/audio",{method:"POST"});toast("Audio extracted.");}catch(e){toast(e.message,true)}});
 $("transcribe-audio").addEventListener("click",async()=>{const mid=$("subtitle-media").value||selectedMedia?.media_id;if(!mid){toast("Select media first.",true);return}try{await api("/media/"+mid+"/transcript",{method:"POST"});toast("Transcription completed.");await loadSubtitleTracks();await loadWorkspace()}catch(e){toast(e.message,true)}});
-$("open-transcript").addEventListener("click",async()=>{const id=$("transcript-select").value;if(!id||!selectedMedia){toast("Select a transcript revision.",true);return}showView("studio");$("editor-transcript").value=id;await renderDialogue()});
-$("transcript-select").addEventListener("change",renderDialogue);$("editor-transcript").addEventListener("change",renderDialogue);$("editor-translation").addEventListener("change",renderDialogue);$("edit-dialogue").addEventListener("click",()=>{if(!currentTranscript)return;editingDialogue=true;renderDialogue()});$("cancel-dialogue-edit").addEventListener("click",()=>{editingDialogue=false;renderDialogue()});$("save-transcript-revision").addEventListener("click",saveTranscriptRevision);$("save-translation-revision").addEventListener("click",saveTranslationRevision);
+$("open-transcript").addEventListener("click",async()=>{const id=$("transcript-select").value;if(!id||!selectedMedia){toast("Select a transcript revision.",true);return}showView("studio");$("editor-transcript").value=id;$("transcript-select").value=id;await renderDialogue()});
+$("transcript-select").addEventListener("change",()=>{$("editor-transcript").value=$("transcript-select").value;pendingOffsetPreview=null;$("apply-offset").disabled=true;renderDialogue()});
+$("editor-transcript").addEventListener("change",()=>{$("transcript-select").value=$("editor-transcript").value;pendingOffsetPreview=null;$("apply-offset").disabled=true;renderDialogue()});$("editor-translation").addEventListener("change",renderDialogue);$("edit-dialogue").addEventListener("click",()=>{if(!currentTranscript)return;editingDialogue=true;renderDialogue()});$("cancel-dialogue-edit").addEventListener("click",()=>{editingDialogue=false;renderDialogue()});$("save-transcript-revision").addEventListener("click",saveTranscriptRevision);$("save-translation-revision").addEventListener("click",saveTranslationRevision);
 $("translate-button").addEventListener("click",async()=>{const tid=$("editor-transcript").value;if(!selectedMedia||!tid){toast("Select a transcript revision first.",true);return}const target=$("target-language").value;try{await api("/media/"+selectedMedia.media_id+"/transcripts/"+tid+"/translations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({target_language:target})});toast("Translation created.");translations=await api("/media/"+selectedMedia.media_id+"/translations");fillRevisionSelectors();await renderDialogue()}catch(e){toast(e.message,true)}});
 
 $("voice-refresh").addEventListener("click",refreshVoiceView);$("voice-media").addEventListener("change",refreshVoiceView);

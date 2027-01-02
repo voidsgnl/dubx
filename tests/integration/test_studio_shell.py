@@ -49,3 +49,17 @@ def test_studio_shell_and_assets_are_served():
     assert '"/mixes/"+mixId+"/render' in script.text
     assert "mix-preview" in script.text
     assert "v.segment_count" in script.text
+
+    assert 'id="diarize-transcript"' in page.text
+    assert 'id="analyze-alignment"' in page.text
+    assert 'id="preview-offset"' in page.text
+    assert 'id="apply-offset"' in page.text
+    assert 'id="alignment-report"' in page.text
+    assert 'id="voice-revisions"' in page.text
+
+    assert "/alignment/offset-preview" in script.text
+    assert "/alignment/offset" in script.text
+    assert "/diarize" in script.text
+    assert "/segments/"+index+"/fit" in script.text
+    assert "Regenerate take" in script.text
+    assert "Fit timing" in script.text

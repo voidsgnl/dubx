@@ -41,6 +41,7 @@ def test_job_routes_are_registered() -> None:
     assert "/api/v1/media/{media_id}/jobs/{job_id}" in paths
     assert "/api/v1/media/{media_id}/jobs/{job_id}/cancel" in paths
     assert "/api/v1/media/{media_id}/jobs/{job_id}/retry" in paths
+    assert "/api/v1/media/{media_id}/voices/{revision_id}/segments/{segment_index}/fit" in paths
 
 def test_processing_job_is_persisted_and_queryable(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("DUBX_DATABASE_PATH", str(tmp_path / "jobs.sqlite3"))
