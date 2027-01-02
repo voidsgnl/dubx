@@ -104,7 +104,7 @@ class OpenAICompatibleSpeechProvider:
             raise RuntimeError("Speech API returned an invalid JSON response.") from exc
 
         if not isinstance(body, dict):
-            raise RuntimeError("Speech API returned an invalid transcript payload.")
+            raise TypeError("Speech API returned an invalid transcript payload.")
         raw_segments = body.get("segments", [])
         normalized = []
         for item in raw_segments:
