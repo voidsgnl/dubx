@@ -1,5 +1,5 @@
-import json
 import struct
+from pathlib import Path
 import wave
 
 import pytest
@@ -64,4 +64,4 @@ def test_evaluate_case_combines_text_timing_and_human_review(tmp_path):
 
 def test_evaluate_case_requires_at_least_one_metric_group():
     with pytest.raises(ValueError, match="at least one"):
-        evaluate_case({"case_id": "empty"}, base_dir=__import__("pathlib").Path("."))
+        evaluate_case({"case_id": "empty"}, base_dir=Path("."))
