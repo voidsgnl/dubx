@@ -14,7 +14,7 @@ from core.translation import TranslationResult, TranslationSegment
 from engines.speech import service as transcript_service
 from engines.translation.adaptation import (
     DialogueAdaptationProvider,
-    OllamaDialogueAdaptationProvider,
+    OpenAICompatibleDialogueAdaptationProvider,
 )
 from engines.translation.openai_compatible import OpenAICompatibleTranslationProvider
 from engines.translation.provider import TranslationProvider
@@ -41,7 +41,7 @@ def _get_provider() -> TranslationProvider:
 
 @lru_cache(maxsize=1)
 def _get_adaptation_provider() -> DialogueAdaptationProvider:
-    return OllamaDialogueAdaptationProvider()
+    return OpenAICompatibleDialogueAdaptationProvider()
 
 
 def _translation_dir(media_id: str) -> Path:
@@ -262,7 +262,7 @@ async def adapt_dialogue(
             )
         except RuntimeError as exc:
             message = str(exc)
-            status = 503 if "Could not reach Ollama" in message else 422
+            status = 503 if "API" in message or "unreachable" in message else 422
             raise TranslationError(message, status) from exc
         except Exception as exc:
             raise TranslationError(f"Dialogue adaptation failed for segment {index}: {exc}") from exc
