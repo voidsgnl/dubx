@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pytest
 
 from core.speech import TranscriptResult, TranscriptSegment
@@ -75,3 +73,14 @@ def test_offset_preview_rejects_wrong_media(transcript_revision):
     with pytest.raises(service.TranscriptionError) as error:
         service.preview_transcript_offset("other-media", "parent-1", 0.5)
     assert error.value.status_code == 404
+
+
+def test_offset_preview_requires_subtitle_derived_transcript(transcript_revision, monkeypatch):
+    parent, _ = transcript_revision
+    monkeypatch.setattr(
+        service, "_read_revision",
+        lambda path: (parent.model_copy(update={"source_kind": "speech_recognition", "source_subtitle_id": None}), {}),
+    )
+    with pytest.raises(service.TranscriptionError) as error:
+        service.preview_transcript_offset("media-1", "parent-1", 0.5)
+    assert error.value.status_code == 422
