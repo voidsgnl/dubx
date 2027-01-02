@@ -1,9 +1,9 @@
-"""Optional local Ollama adapter for concise dialogue adaptation."""
+"""Hosted dialogue adaptation provider using an OpenAI-compatible chat API."""
 
 import json
 import os
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+import urllib.error
+import urllib.request
 from typing import Protocol
 
 
@@ -11,85 +11,59 @@ class DialogueAdaptationProvider(Protocol):
     name: str
 
     def adapt(
-        self,
-        text: str,
-        *,
-        target_language: str,
-        max_characters: int,
+        self, text: str, *, target_language: str, max_characters: int,
         context: str | None = None,
     ) -> str: ...
 
 
-class OllamaDialogueAdaptationProvider:
-    """Use a locally running Ollama model to shorten translated dialogue."""
+class OpenAICompatibleDialogueAdaptationProvider:
+    """Shorten dialogue through a hosted chat-completions API."""
 
-    name = "ollama"
+    name = "openai-compatible"
 
-    def __init__(
-        self,
-        base_url: str | None = None,
-        model: str | None = None,
-        timeout: float = 120.0,
-    ) -> None:
-        self.base_url = (base_url or os.getenv("DUBX_OLLAMA_URL", "http://127.0.0.1:11434")).rstrip("/")
-        self.model = model or os.getenv("DUBX_OLLAMA_MODEL", "qwen2.5:3b")
+    def __init__(self, timeout: float = 120.0) -> None:
+        self.api_key = os.getenv("OPENAI_API_KEY", "")
+        self.base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+        self.model = os.getenv("DUBX_ADAPTATION_MODEL", os.getenv("DUBX_TRANSLATION_MODEL", "gpt-4o-mini"))
         self.timeout = timeout
 
     def adapt(
-        self,
-        text: str,
-        *,
-        target_language: str,
-        max_characters: int,
+        self, text: str, *, target_language: str, max_characters: int,
         context: str | None = None,
     ) -> str:
+        if not self.api_key:
+            raise RuntimeError("Dialogue adaptation API is not configured: OPENAI_API_KEY is missing.")
         prompt = (
-            "You are a professional film dialogue adapter. Rewrite the supplied translated "
-            "line so it can be spoken naturally in the scene. Preserve its meaning, intent, "
-            "tone, and important names. Do not add facts. Keep the output in the requested "
-            "language and within the exact character limit, counting spaces and punctuation. "
-            "Return only a JSON object with one string field named adapted_text.\n"
-            f"Target language: {target_language}\n"
-            f"Maximum characters: {max_characters}\n"
-            f"Scene/context: {context or 'Not provided'}\n"
-            f"Dialogue: {text}"
+            "Adapt this translated film dialogue so it sounds natural when spoken. "
+            "Preserve meaning, intent, tone and names. Do not add facts. "
+            "Return only the adapted dialogue, in the requested language, within the exact character limit.\n"
+            f"Language: {target_language}\nMaximum characters: {max_characters}\n"
+            f"Scene context: {context or 'Not provided'}\nDialogue: {text}"
         )
-        payload = json.dumps(
-            {
-                "model": self.model,
-                "prompt": prompt,
-                "stream": False,
-                "format": "json",
-                "options": {"temperature": 0.2},
-            }
-        ).encode("utf-8")
-        request = Request(
-            f"{self.base_url}/api/generate",
-            data=payload,
-            headers={"Content-Type": "application/json"},
+        payload = json.dumps({
+            "model": self.model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.2,
+        }).encode("utf-8")
+        request = urllib.request.Request(
+            f"{self.base_url}/chat/completions", data=payload,
+            headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
             method="POST",
         )
         try:
-            with urlopen(request, timeout=self.timeout) as response:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 body = json.loads(response.read().decode("utf-8"))
-        except HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")[:500]
-            raise RuntimeError(f"Ollama returned HTTP {exc.code}: {detail}") from exc
-        except (URLError, TimeoutError, OSError) as exc:
-            raise RuntimeError(
-                "Could not reach Ollama. Start Ollama and ensure the configured model is available."
-            ) from exc
+        except urllib.error.HTTPError as exc:
+            detail = exc.read(500).decode("utf-8", errors="replace")
+            raise RuntimeError(f"Dialogue adaptation API returned HTTP {exc.code}: {detail}") from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise RuntimeError(f"Dialogue adaptation API is unreachable: {exc}") from exc
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-            raise RuntimeError("Ollama returned an invalid response.") from exc
-
-        response_text = body.get("response")
-        if not isinstance(response_text, str):
-            raise RuntimeError("Ollama response did not contain generated text.")
+            raise RuntimeError("Dialogue adaptation API returned an invalid response.") from exc
         try:
-            result = json.loads(response_text)
-        except json.JSONDecodeError as exc:
-            raise RuntimeError("Ollama did not return the required JSON adaptation.") from exc
-        adapted = result.get("adapted_text") if isinstance(result, dict) else None
+            adapted = body["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise RuntimeError("Dialogue adaptation API response did not contain adapted text.") from exc
         if not isinstance(adapted, str) or not adapted.strip():
-            raise RuntimeError("Ollama returned an empty or invalid adapted dialogue line.")
+            raise RuntimeError("Dialogue adaptation API returned empty text.")
         return adapted.strip()
