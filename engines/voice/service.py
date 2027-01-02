@@ -8,10 +8,10 @@ import shutil
 import subprocess
 import uuid
 import wave
+from collections.abc import Callable
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
-from collections.abc import Callable
 
 from core.voice import (
     VoiceGenerationRequest,
