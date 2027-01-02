@@ -1,4 +1,5 @@
 import sys
+import wave
 from pathlib import Path
 
 import pytest
@@ -39,7 +40,8 @@ output.write_bytes(b"not a wave file")
     return executable
 
 
-def test_piper_provider_runs_cli_and_validates_wav_output(tmp_path: Path) -> None:
+def test_piper_provider_runs_cli_and_validates_wav_output(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("DUBX_PIPER_VOICES", str(tmp_path))
     model = tmp_path / "voice.onnx"
     model.write_bytes(b"model")
     Path(f"{model}.json").write_text("{}", encoding="utf-8")
@@ -60,7 +62,8 @@ def test_piper_provider_runs_cli_and_validates_wav_output(tmp_path: Path) -> Non
     assert output.with_suffix(".rate").read_text(encoding="utf-8") == "0.8000"
 
 
-def test_piper_provider_rejects_out_of_range_speaking_rate(tmp_path: Path) -> None:
+def test_piper_provider_rejects_out_of_range_speaking_rate(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("DUBX_PIPER_VOICES", str(tmp_path))
     model = tmp_path / "voice.onnx"
     model.write_bytes(b"model")
     Path(f"{model}.json").write_text("{}", encoding="utf-8")
@@ -68,11 +71,12 @@ def test_piper_provider_rejects_out_of_range_speaking_rate(tmp_path: Path) -> No
 
     with pytest.raises(ValueError, match="Speaking rate"):
         PiperVoiceProvider(executable=str(executable)).synthesize(
-            "Hello.", voice_model=model, output_path=tmp_path / "invalid.wav", speaking_rate=1.5
+            "Hello.", voice_id="voice", output_path=tmp_path / "invalid.wav", speaking_rate=1.5
         )
 
 
-def test_piper_provider_rejects_invalid_audio_output(tmp_path: Path) -> None:
+def test_piper_provider_rejects_invalid_audio_output(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("DUBX_PIPER_VOICES", str(tmp_path))
     model = tmp_path / "voice.onnx"
     model.write_bytes(b"model")
     Path(f"{model}.json").write_text("{}", encoding="utf-8")
@@ -80,7 +84,7 @@ def test_piper_provider_rejects_invalid_audio_output(tmp_path: Path) -> None:
 
     with pytest.raises(RuntimeError, match="valid WAV"):
         PiperVoiceProvider(executable=str(executable)).synthesize(
-            "Hello.", voice_model=model, output_path=tmp_path / "broken.wav"
+            "Hello.", voice_id="voice", output_path=tmp_path / "broken.wav"
         )
 
     assert not (tmp_path / "broken.wav").exists()

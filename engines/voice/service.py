@@ -42,9 +42,16 @@ def _get_provider() -> VoiceProvider:
 
 
 def _provider_error_status(message: str) -> int:
-    if "not installed" in message or "not on PATH" in message:
+    lowered = message.lower()
+    if any(
+        marker in lowered
+        for marker in (
+            "not installed", "not on path", "not configured", "unreachable",
+            "authentication failed", "rate limit", "quota exceeded", "server error",
+        )
+    ):
         return 503
-    if "timed out" in message:
+    if "timed out" in lowered:
         return 504
     return 422
 
