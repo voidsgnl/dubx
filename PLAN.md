@@ -313,7 +313,7 @@ A milestone is complete when:
 | FFprobe media inspection | Implemented |
 | Audio extraction | Implemented |
 | Subtitle ingestion | External and embedded text subtitle import/extraction, immutable subtitle-derived transcript revisions, cue provenance, signal-level audio diagnostics, and user-reviewed immutable global offset correction implemented; runtime verification pending |
-| Transcription and transcript review | Local provider, revision listing/retrieval/edit API, subtitle-derived revisions and alignment diagnostics implemented; automatic subtitle-first routing and runtime verification remain outstanding |
+| Transcription and transcript review | Local and hosted providers, revision listing/retrieval/edit API, subtitle-derived revisions, alignment diagnostics, and subtitle-first preparation routing implemented; real-media quality verification remains outstanding |
 | Speaker diarization | Local pyannote adapter, overlap assignment, and API revision flow implemented; verification pending |
 | Translation | Optional offline Argos and configurable OpenAI-compatible hosted adapters; six-language starter catalog, ISO/BCP-47 normalization, aligned segment translation, immutable revisions, edit API, and fit review implemented; provider runtime and language-quality verification pending |
 | Voice generation | Provider-neutral voice ID contract, default local Piper provider, optional OpenAI-compatible hosted WAV synthesis, per-speaker assignments, pronunciation overrides, per-segment WAV artifacts, audio preview, immutable manifests, single-segment regeneration, delivery metadata, and timing assessment implemented; runtime verification pending |

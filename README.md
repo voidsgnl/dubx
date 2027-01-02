@@ -31,6 +31,7 @@ See [the lightweight architecture decision](docs/lightweight-architecture.md), [
 - Validate uploads and inspect media streams, duration, codecs, and format with FFprobe.
 - Keep imported source media separate from generated artifacts.
 - Extract mono, 16 kHz PCM WAV audio from imported videos for speech processing.
+- Prepare transcripts through a subtitle-first route: automatically use one unambiguous imported subtitle track, request user selection when multiple tracks exist, and fall back to optional local Faster-Whisper or hosted speech recognition when no usable subtitles exist.
 - Transcribe prepared audio with optional local Faster-Whisper or a hosted OpenAI-compatible speech API, returning timestamped segments and detected language.
 - Save each transcription as a separate JSON artifact so a later run does not overwrite an earlier transcript.
 - Run local speaker diarization and assign per-revision speaker IDs using temporal overlap (runtime verification pending).
