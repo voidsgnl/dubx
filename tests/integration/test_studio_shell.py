@@ -38,7 +38,7 @@ def test_studio_shell_and_assets_are_served():
     assert "renderDialogue" in script.text
     assert "/revisions" in script.text
     assert "readTranscriptEditor" in script.text
-    assert "/translations/"+tid+"/voices" in script.text
-    assert "/voices/"+revision+"/mix" in script.text
-    assert "/mixes/"+mixId+"/render" in script.text
+    assert '"/translations/"+tid+"/voices' in script.text
+    assert '"/voices/"+revision+"/mix' in script.text
+    assert '"/mixes/"+mixId+"/render' in script.text
     assert "mix-preview" in script.text
