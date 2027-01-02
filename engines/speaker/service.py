@@ -1,16 +1,10 @@
 """Speaker diarization and transcript speaker assignment."""
 
 import asyncio
-import os
-from functools import lru_cache
 
 from core.speech import TranscriptResult, TranscriptSpeaker
 from engines.media.audio import AudioExtractionError, _find_source
-from engines.speaker.provider import (
-    PyannoteDiarizationProvider,
-    SpeakerDiarizationProvider,
-    SpeakerTurn,
-)
+from engines.speaker.provider import SpeakerTurn
 from engines.speech import service as transcript_service
 
 
@@ -18,15 +12,6 @@ class DiarizationError(Exception):
     def __init__(self, message: str, status_code: int = 422) -> None:
         super().__init__(message)
         self.status_code = status_code
-
-
-@lru_cache(maxsize=1)
-def _get_provider() -> SpeakerDiarizationProvider:
-    return PyannoteDiarizationProvider(
-        model_name=os.environ.get(
-            "DUBX_DIARIZATION_MODEL", "pyannote/speaker-diarization-community-1"
-        )
-    )
 
 
 def _assign_speakers(
@@ -86,14 +71,10 @@ async def diarize_transcript(media_id: str, transcript_id: str) -> dict[str, obj
     except transcript_service.TranscriptionError as exc:
         raise DiarizationError(str(exc), exc.status_code) from exc
 
-    try:
-        turns = await asyncio.to_thread(_get_provider().diarize, audio_path)
-    except RuntimeError as exc:
-        message = str(exc)
-        status = 503 if "not installed" in message or "HF_TOKEN" in message else 422
-        raise DiarizationError(message, status) from exc
-    except Exception as exc:
-        raise DiarizationError(f"Speaker diarization failed: {exc}") from exc
+    raise DiarizationError(
+        "Speaker diarization requires a configured remote API provider; local Pyannote support has been removed.",
+        503,
+    )
 
     assigned = _assign_speakers(source, turns)
     return transcript_service.revise_transcript(
