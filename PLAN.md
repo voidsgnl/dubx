@@ -248,6 +248,7 @@ Improve scale, language coverage, extensibility, and reliability.
 - [x] Add an OpenAI-compatible hosted text-to-speech adapter behind the provider-neutral voice ID contract; Piper remains the default local provider.
 - [ ] Add more language packs and evaluate language-specific quality with real dialogue samples.
 - [ ] Add provider and engine plugin discovery beyond the current explicit adapter selection.
+- [x] Add a provider-readiness API and Studio view for selected adapters, local dependency status, installed Argos routes, and configured voice IDs; hosted connectivity remains untested until a real request.
 - [ ] Add batch project processing.
 - [ ] Add optional GPU acceleration and hardware-aware execution.
 - [ ] Add resource management for large media and limited-memory systems.
@@ -260,7 +261,7 @@ Improve scale, language coverage, extensibility, and reliability.
 
 **Continue Phase 12 — complete API-first provider coverage.**
 
-The starter language catalog, optional hosted translation adapter, optional hosted timestamped-transcription adapter, and optional hosted text-to-speech adapter are implemented. Next, expose provider readiness and language-pair availability accurately in the Studio, then evaluate quality with real dialogue samples before expanding the declared language coverage. Evaluate quality with real dialogue samples before expanding the declared language coverage.
+The starter language catalog, optional hosted translation adapter, optional hosted timestamped-transcription adapter, and optional hosted text-to-speech adapter are implemented. Provider readiness and locally verifiable language-pair availability are now exposed through the API and Studio. Next, evaluate quality with real dialogue samples before expanding the declared language coverage.
 
 The standard installation must remain lightweight: no large model downloads, no mandatory hosted subscription, and no unnecessary background services.
 
