@@ -53,3 +53,11 @@ class TranscriptEdit(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     segments: list[TranscriptSegment]
+
+
+class TranscriptOffsetCorrection(BaseModel):
+    """User-reviewed global timestamp shift for a new transcript revision."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    offset_seconds: float = Field(ge=-3600, le=3600, allow_inf_nan=False)
