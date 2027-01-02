@@ -10,7 +10,7 @@ media:
   exports: ./data/exports
 
 processing:
-  device: auto # auto, cpu, cuda, or rocm
+  device: auto # CPU/system media processing; AI inference is handled by hosted APIs.
   max_parallel_jobs: 1
   preserve_original_audio: true
 
@@ -19,6 +19,15 @@ storage:
   database_url: sqlite:///./data/dubx.db
 
 ai:
+  speech:
+    provider: openai-compatible
+    model: whisper-1
   translation:
-    provider: argos # argos or openai-compatible; override with DUBX_TRANSLATION_PROVIDER
-    model: gpt-4o-mini # used only by the optional OpenAI-compatible adapter
+    provider: openai-compatible
+    model: gpt-4o-mini
+  adaptation:
+    provider: openai-compatible
+    model: gpt-4o-mini
+  text_to_speech:
+    provider: openai-compatible
+    model: tts-1
