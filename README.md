@@ -47,7 +47,7 @@ See [the lightweight architecture decision](docs/lightweight-architecture.md), [
 
 ## AI provider configuration
 
-The Studio's AI providers page reads `GET /api/v1/providers/readiness` to show selected speech, translation, and text-to-speech engines, hosted API configuration and configured voice IDs. Hosted providers are marked configured only when `OPENAI_API_KEY` is present; this does not perform a network test or make a paid request. API keys are never returned. Configure providers through environment variables described in [provider setup](providers/README.md).
+The Studio's AI providers page reads `GET /api/v1/providers/readiness` to show hosted speech, translation, dialogue-adaptation and text-to-speech configuration. Hosted providers are marked configured only when `OPENAI_API_KEY` is present; this does not perform a network test or make a paid request. API keys are never returned. Configure providers through environment variables described in [provider setup](providers/README.md).
 
 ## Dubbing modes
 
@@ -131,7 +131,7 @@ Mixes are immutable revisions. `GET /api/v1/media/{media_id}/mixes/{mix_id}` ret
 - `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/alignment` — create non-destructive signal-level subtitle/audio diagnostics; activity is not speech verification.
 - `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/alignment/offset-preview` — preview a user-specified global timing shift using `{"offset_seconds":-0.25}` without changing the transcript.
 - `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/alignment/offset` — apply the reviewed shift as a new immutable child revision; the original remains unchanged and cue provenance is retained.
-- `POST /api/v1/media/{media_id}/transcript` — transcribe the prepared WAV and save a new JSON transcript revision under `artifacts/transcripts/`. Optional query parameter: `language` (for example, `?language=en`). Requires a configured hosted speech API and a prepared audio artifact. Errors: 400 invalid media path, 404 unknown media, 409 audio not extracted, 503 speech engine not installed, 422 transcription failure.
+- `POST /api/v1/media/{media_id}/transcript` — transcribe the prepared WAV and save a new JSON transcript revision under `artifacts/transcripts/`. Optional query parameter: `language` (for example, `?language=en`). Requires a configured hosted speech API and a prepared audio artifact. Errors: 400 invalid media path, 404 unknown media, 409 audio not extracted, 503 API credentials missing or provider unavailable, 422 transcription failure.
 - `GET /api/v1/media/{media_id}/transcripts` — list transcript revision summaries, oldest first.
 - `GET /api/v1/media/{media_id}/transcripts/{transcript_id}` — retrieve one transcript revision.
 - `POST /api/v1/media/{media_id}/transcripts/{transcript_id}/revisions` — submit a full replacement segment list and save it as a new immutable revision. Segments must be ordered by start time and fit within the source audio duration (with a small rounding tolerance). Confidence is retained only for segments whose timing and text are unchanged.
@@ -151,19 +151,19 @@ Mixes are immutable revisions. `GET /api/v1/media/{media_id}/mixes/{mix_id}` ret
 - `POST /api/v1/media/{media_id}/voices/{revision_id}/mix` — mix generated dialogue at its source timestamps over the original soundtrack or `artifacts/audio/background.wav`. Supports background/dialogue gain, sidechain ducking, target loudness, and true-peak controls; creates an immutable mix revision.
 - `GET /api/v1/media/{media_id}/mixes/{mix_id}` and `GET /api/v1/media/{media_id}/mixes/{mix_id}/audio` — retrieve mix metadata and preview its WAV output.
 
-Lip synchronization now has shared Python contracts and a host-side subprocess adapter for an isolated MuseTalk 1.5 worker. The adapter sends a versioned JSON request over stdin, never invokes a shell, enforces a timeout, preserves source inputs, and validates the generated file with FFprobe (one video stream, one dubbed audio stream, and plausible segment duration). The actual MuseTalk worker, GPU inference, face detection/tracking, and API endpoint are not implemented yet. See `docs/lipsync-backend-evaluation.md`, `docs/lipsync-worker-protocol.md`, and `docs/musetalk-integration-assessment.md` for the pinned upstream revision and compatibility gaps. Configure the trusted worker command with `DUBX_LIPSYNC_WORKER_COMMAND` as a JSON argument array; keep CUDA/PyTorch and model assets in that separate environment.
+Lip synchronization is reserved for a remote provider integration. No local lip-sync worker, model runtime, or model assets are included. The project setting is retained, but enabling lip synchronization is not yet supported by final rendering.
 
 Imported media is stored under `data/projects/` by default. Set `DUBX_MEDIA_ROOT` to use another local directory.
 
 ## Languages and translation providers
 
-The initial language catalog exposes English (`en`), Spanish (`es`), French (`fr`), Chichewa (`ny`), Portuguese (`pt`), and Swahili (`sw`). The catalog is metadata for the Studio; actual language-pair availability depends on the selected provider and its installed models or hosted service.
+The initial language catalog exposes English (`en`), Spanish (`es`), French (`fr`), Chichewa (`ny`), Portuguese (`pt`), and Swahili (`sw`). The catalog is metadata for the Studio; actual language-pair availability depends on the configured hosted service.
 
 - `GET /api/v1/languages` — list the starter language catalog.
 - `GET /api/v1/languages/{language_code}` — retrieve a language by code or common name (for example, `Chichewa`).
-- Transcription defaults to the optional local Faster-Whisper adapter. Set `DUBX_SPEECH_PROVIDER=openai-compatible`, `OPENAI_API_KEY`, and optionally `OPENAI_BASE_URL` / `DUBX_TRANSCRIPTION_MODEL` to use hosted timestamped transcription (default model `whisper-1`; current upload ceiling 25 MiB).
-- Translation defaults to the optional offline Argos adapter. Set `DUBX_TRANSLATION_PROVIDER=openai-compatible`, `OPENAI_API_KEY`, and optionally `OPENAI_BASE_URL` / `DUBX_TRANSLATION_MODEL` to use a hosted Chat Completions-compatible provider. The default hosted model is `gpt-4o-mini`.
-- Hosted translation sends dialogue text to the configured provider and may incur API charges. Credentials stay in environment configuration and are never exposed by the API. No hosted key or large model download is required for the default installation.
+- Transcription uses the hosted OpenAI-compatible adapter. Configure `OPENAI_API_KEY`, optionally `OPENAI_BASE_URL` and `DUBX_TRANSCRIPTION_MODEL` (default model `whisper-1`; current upload ceiling 25 MiB).
+- Translation uses the hosted OpenAI-compatible adapter. Configure `OPENAI_API_KEY`, optionally `OPENAI_BASE_URL` and `DUBX_TRANSLATION_MODEL` (default model `gpt-4o-mini`).
+- Dialogue adaptation and voice generation also use hosted APIs. API-backed features require credentials and internet access and may incur usage charges.
 
 See [provider configuration](providers/README.md) for the adapter contract and extension steps.
 
