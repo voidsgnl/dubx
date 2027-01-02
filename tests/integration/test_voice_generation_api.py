@@ -11,11 +11,7 @@ from engines.voice import service
 
 def test_voice_generation_api_creates_per_segment_artifacts(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
-    voice_root = tmp_path / "voices"
-    voice_root.mkdir()
-    (voice_root / "voice-a.onnx").write_bytes(b"model")
-    (voice_root / "voice-a.onnx.json").write_text("{}", encoding="utf-8")
-    monkeypatch.setenv("DUBX_PIPER_VOICES", str(voice_root))
+    monkeypatch.setenv("DUBX_TTS_VOICES", "voice-a")
 
     media_id = str(uuid.uuid4())
     project = tmp_path / media_id
@@ -51,7 +47,7 @@ def test_voice_generation_api_creates_per_segment_artifacts(tmp_path: Path, monk
     )
 
     class FakeProvider:
-        name = "fake-piper"
+        name = "fake-hosted"
 
         def synthesize(self, text, *, voice_id, output_path, speaking_rate=1.0):
             with wave.open(str(output_path), "wb") as audio:
