@@ -1,5 +1,37 @@
+import io
+import json
+import wave
+
+import pytest
+
+from engines.voice.provider import OpenAICompatibleVoiceProvider
+
+
+class FakeResponse:
+    def __init__(self, body: bytes) -> None:
+        self.body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read(self, *args):
+        return self.body
+
+
+def make_wav_bytes() -> bytes:
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as audio:
+        audio.setnchannels(1)
+        audio.setsampwidth(2)
+        audio.setframerate(16000)
+        audio.writeframes(b"\\x00\\x00" * 1600)
+    return buffer.getvalue()
+
+
 def test_openai_compatible_voice_provider_posts_and_validates_wav(tmp_path, monkeypatch):
-    import json
     from urllib.request import Request
 
     captured = {}
