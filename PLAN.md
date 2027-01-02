@@ -274,7 +274,6 @@ Keep the processing engines independent and connect them through shared contract
 - `core/` — shared domain models, configuration, errors, and interfaces.
 - `engines/` — media, speech, speaker, translation, voice, emotion, lip-sync, audio, and rendering implementations.
 - `orchestration/` — pipeline execution, job state, progress, retries, and checkpoints.
-- `providers/` — adapters for external models and services.
 - `providers/` — hosted AI service adapters and provider configuration.
 - `studio/` — editing, timeline, preview, and project workflows.
 - `languages/` — language metadata, locale rules, and language-specific resources.
