@@ -7,7 +7,7 @@ from core.lipsync import LipSyncSegmentInput, LipSyncSegmentResult
 
 
 class LipSyncProvider(Protocol):
-    """Contract implemented by local or hosted lip-sync engines.
+    """Contract implemented by a hosted lip-sync API provider.
 
     Providers receive one source video, one generated dialogue WAV, and the
     exact dialogue window. Implementations must write only to output_path and
