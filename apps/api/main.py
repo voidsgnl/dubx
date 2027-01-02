@@ -13,6 +13,7 @@ from apps.api.routes.translations import router as translations_router
 from apps.api.routes.voice import router as voice_router
 from apps.api.routes.workflow import router as workflow_router
 from engines.jobs.service import recover_interrupted_jobs
+from engines.provider_readiness import get_provider_readiness
 
 app = FastAPI(
     title="DUBX API",
@@ -29,6 +30,11 @@ app.include_router(projects_router, prefix="/api/v1")
 app.include_router(translations_router, prefix="/api/v1")
 app.include_router(workflow_router, prefix="/api/v1")
 app.include_router(rendering_router, prefix="/api/v1")
+
+
+@app.get("/api/v1/providers/readiness", tags=["providers"])
+def provider_readiness() -> dict[str, object]:
+    return get_provider_readiness()
 
 
 @app.on_event("startup")
