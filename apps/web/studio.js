@@ -1,5 +1,6 @@
 const API="/api/v1", $=id=>document.getElementById(id);
-let projects=[],allMedia=[],selectedProject=null,selectedMedia=null,transcripts=[],translations=[],currentTranscript=null,currentTranslation=null,toastTimer,hasBootstrapped=false,editingDialogue=false,pendingOffsetPreview=null;
+let projects=[],allMedia=[],languageCatalog=[],selectedProject=null,selectedMedia=null,transcripts=[],translations=[],currentTranscript=null,currentTranslation=null,toastTimer,hasBootstrapped=false,editingDialogue=false,pendingOffsetPreview=null;
+async function loadLanguageCatalog(){try{const result=await api("/languages");languageCatalog=result.languages||[];const select=$("target-language"),previous=select.value;select.replaceChildren();for(const language of languageCatalog){const option=document.createElement("option");option.value=language.code;option.textContent=language.native_name===language.name?language.name:language.native_name+" — "+language.name;select.append(option)}if(languageCatalog.some(language=>language.code===previous))select.value=previous;else if(languageCatalog.some(language=>language.code==="fr"))select.value="fr"}catch(error){console.warn("Language catalog unavailable; using the built-in language choices.",error)}}
 async function api(path,options={}){const r=await fetch(API+path,options),type=r.headers.get("content-type")||"",data=type.includes("json")?await r.json():await r.text();if(!r.ok){const d=data&&typeof data==="object"?data.detail:data;throw new Error(typeof d==="string"?d:JSON.stringify(d)||"Request failed ("+r.status+")")}return data}
 function toast(message,error=false){const el=$("toast");el.textContent=message;el.className="toast show"+(error?" error":"");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.className="toast",4200)}
 function status(message){$("studio-status").textContent=message}
@@ -173,7 +174,7 @@ function openProjectModal(){$("project-form").reset();$("project-dialog").showMo
 $("new-project-open").addEventListener("click",openProjectModal);$("projects-create").addEventListener("click",openProjectModal);
 $("project-form").addEventListener("submit",async e=>{e.preventDefault();const b=$("create-project-button");b.disabled=true;try{const p=await api("/projects",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:$("project-name").value,description:$("project-description").value||null})});$("project-dialog").close();await $("source-video").addEventListener("timeupdate",()=>{$("preview-current-time").textContent=fmtTime($("source-video").currentTime)});
 $("source-video").addEventListener("loadedmetadata",()=>{$("preview-duration").textContent=fmtTime($("source-video").duration)});
-loadAll();toast("Project created.");openProject(p.project_id)}catch(err){toast(err.message,true)}finally{b.disabled=false}});
+loadLanguageCatalog().then(loadAll);toast("Project created.");openProject(p.project_id)}catch(err){toast(err.message,true)}finally{b.disabled=false}});
 function openImport(){if(selectedProject)$("import-project").value=selectedProject.project_id;$("import-dialog").showModal()}
 ["media-import-open","studio-import"].forEach(id=>$(id).addEventListener("click",openImport));
 $("media-file").addEventListener("change",e=>$("file-label").textContent=e.target.files[0]?.name||"Choose a video file");

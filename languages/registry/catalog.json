@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "languages": [
+    {
+      "code": "en",
+      "name": "English",
+      "native_name": "English",
+      "script": "Latn",
+      "direction": "ltr"
+    },
+    {
+      "code": "es",
+      "name": "Spanish",
+      "native_name": "Español",
+      "script": "Latn",
+      "direction": "ltr"
+    },
+    {
+      "code": "fr",
+      "name": "French",
+      "native_name": "Français",
+      "script": "Latn",
+      "direction": "ltr"
+    },
+    {
+      "code": "ny",
+      "name": "Chichewa",
+      "native_name": "Chichewa",
+      "script": "Latn",
+      "direction": "ltr"
+    },
+    {
+      "code": "pt",
+      "name": "Portuguese",
+      "native_name": "Português",
+      "script": "Latn",
+      "direction": "ltr"
+    },
+    {
+      "code": "sw",
+      "name": "Swahili",
+      "native_name": "Kiswahili",
+      "script": "Latn",
+      "direction": "ltr"
+    }
+  ]
+}

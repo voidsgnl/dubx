@@ -159,6 +159,17 @@ Lip synchronization now has shared Python contracts and a host-side subprocess a
 
 Imported media is stored under `data/projects/` by default. Set `DUBX_MEDIA_ROOT` to use another local directory.
 
+## Languages and translation providers
+
+The initial language catalog exposes English (`en`), Spanish (`es`), French (`fr`), Chichewa (`ny`), Portuguese (`pt`), and Swahili (`sw`). The catalog is metadata for the Studio; actual language-pair availability depends on the selected provider and its installed models or hosted service.
+
+- `GET /api/v1/languages` — list the starter language catalog.
+- `GET /api/v1/languages/{language_code}` — retrieve a language by code or common name (for example, `Chichewa`).
+- Translation defaults to the optional offline Argos adapter. Set `DUBX_TRANSLATION_PROVIDER=openai-compatible`, `OPENAI_API_KEY`, and optionally `OPENAI_BASE_URL` / `DUBX_TRANSLATION_MODEL` to use a hosted Chat Completions-compatible provider. The default hosted model is `gpt-4o-mini`.
+- Hosted translation sends dialogue text to the configured provider and may incur API charges. Credentials stay in environment configuration and are never exposed by the API. No hosted key or large model download is required for the default installation.
+
+See [provider configuration](providers/README.md) for the adapter contract and extension steps.
+
 ## Project layout
 
 - `apps/` — API and future desktop, web, worker, and CLI applications.

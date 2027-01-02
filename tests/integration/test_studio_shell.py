@@ -26,6 +26,8 @@ def test_studio_shell_and_assets_are_served():
     assert 'id="render-export"' in page.text
     assert 'id="processing-jobs"' in page.text
     assert "applied to every dialogue speaker" in page.text
+    assert 'id="target-language"' in page.text
+    assert "Chichewa" in page.text
 
     stylesheet = client.get("/studio.css")
     assert stylesheet.status_code == 200
@@ -40,6 +42,9 @@ def test_studio_shell_and_assets_are_served():
     script = client.get("/studio.js")
     assert script.status_code == 200
     assert "loadAll" in script.text
+    assert "loadLanguageCatalog" in script.text
+    assert 'api("/languages")' in script.text
+    assert "language.native_name" in script.text
     assert "Promise.allSettled(projects.map" in script.text
     assert 'row.addEventListener("click",()=>openProject(a.project_id,a.media_id))' in script.text
     assert "aria-current" in script.text

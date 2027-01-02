@@ -241,24 +241,27 @@ Build the editing experience around the working processing pipeline.
 
 Improve scale, language coverage, extensibility, and reliability.
 
-- [ ] Add more language packs and evaluate language-specific quality.
-- [ ] Add provider and engine plugins with documented contracts.
+- [x] Add a starter language catalog for English, Spanish, French, Chichewa, Portuguese, and Swahili, with API discovery and Studio target-language population. Provider-specific language-pair availability remains dynamic.
+- [x] Add a hosted OpenAI-compatible translation adapter alongside the optional offline Argos adapter, selected through environment configuration.
+- [x] Document provider contracts, configuration, optional dependencies, network requirements, and hosted API cost considerations.
+- [ ] Add hosted transcription and text-to-speech adapters behind the existing provider protocols.
+- [ ] Add more language packs and evaluate language-specific quality with real dialogue samples.
+- [ ] Add provider and engine plugin discovery beyond the current explicit adapter selection.
 - [ ] Add batch project processing.
 - [ ] Add optional GPU acceleration and hardware-aware execution.
 - [ ] Add resource management for large media and limited-memory systems.
 - [ ] Add performance, reliability, and end-to-end test coverage.
-- [ ] Document installation, supported hardware, providers, and troubleshooting.
 - [ ] Prepare packaging and distribution for supported platforms.
 
-**Completion criteria:** DUBX is installable, documented, extensible, and reliable for its declared supported workflows.
+**Completion criteria:** DUBX is installable, documented, extensible, and reliable for its declared supported workflows. Language catalog entries describe available Studio choices; actual processing support must be confirmed by the selected provider.
 
 ## 4. Immediate next milestone
 
-**Complete Phase 1 — lightweight application foundation.**
+**Continue Phase 12 — complete API-first provider coverage.**
 
-The product direction is now explicitly lightweight-first. The first shared project, media-asset, and processing-job contracts are implemented in `core/projects.py`. Next, complete stable provider/engine interfaces and configuration/error conventions without adding AI runtimes to the base install. Then complete local project/media persistence and listing before expanding subtitle ingestion.
+The starter language catalog and optional hosted translation adapter are now implemented. Next, add hosted transcription and text-to-speech adapters behind the existing provider protocols, keeping provider SDKs and credentials optional. Then expose provider readiness and language-pair availability accurately in the Studio. Evaluate quality with real dialogue samples before expanding the declared language coverage.
 
-Do not prioritize a GPU worker or mandatory local AI inference path while the core application, lightweight media workflow, and provider API boundaries remain incomplete. Existing local AI adapters may remain as optional advanced integrations, but they must not become installation or runtime requirements.
+The standard installation must remain lightweight: no large model downloads, no mandatory hosted subscription, and no unnecessary background services.
 
 ## 5. Architecture direction
 
@@ -310,7 +313,7 @@ A milestone is complete when:
 | Subtitle ingestion | External and embedded text subtitle import/extraction, immutable subtitle-derived transcript revisions, cue provenance, signal-level audio diagnostics, and user-reviewed immutable global offset correction implemented; runtime verification pending |
 | Transcription and transcript review | Local provider, revision listing/retrieval/edit API, subtitle-derived revisions and alignment diagnostics implemented; automatic subtitle-first routing and runtime verification remain outstanding |
 | Speaker diarization | Local pyannote adapter, overlap assignment, and API revision flow implemented; verification pending |
-| Translation | Local Argos provider, aligned segment translation, immutable revisions, edit API, and configurable fit review implemented; runtime verification, language-pair evaluation, and concise alternatives pending |
+| Translation | Optional offline Argos and configurable OpenAI-compatible hosted adapters; six-language starter catalog, ISO/BCP-47 normalization, aligned segment translation, immutable revisions, edit API, and fit review implemented; provider runtime and language-quality verification pending |
 | Voice generation | Local Piper provider, voice catalog, per-speaker assignments, pronunciation overrides, per-segment WAV artifacts, audio preview, immutable manifests, single-segment regeneration, delivery metadata, and timing assessment implemented; runtime verification pending |
 | Emotion, delivery, and timing | Piper speaking-rate control, duration assessment, and conservative FFmpeg single-segment timing fit implemented; expressive emotion synthesis and interactive timeline editing remain outstanding |
 | Lip synchronization | Shared contracts, host-side worker adapter, and pinned MuseTalk source assessment implemented; concrete GPU worker, face association, API orchestration, and synchronized rendering remain outstanding |

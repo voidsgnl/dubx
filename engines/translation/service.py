@@ -4,8 +4,8 @@ import asyncio
 import json
 import math
 import uuid
-from datetime import UTC, datetime
 from functools import lru_cache
+from datetime import UTC, datetime
 from pathlib import Path
 
 from core.speech import TranscriptResult
@@ -15,6 +15,8 @@ from engines.translation.adaptation import (
     DialogueAdaptationProvider,
     OllamaDialogueAdaptationProvider,
 )
+from core.languages import normalize_language_code
+from engines.translation.openai_compatible import OpenAICompatibleTranslationProvider
 from engines.translation.provider import ArgosTranslationProvider, TranslationProvider
 
 
@@ -24,9 +26,19 @@ class TranslationError(Exception):
         self.status_code = status_code
 
 
-@lru_cache(maxsize=1)
 def _get_provider() -> TranslationProvider:
-    return ArgosTranslationProvider()
+    """Resolve the configured translation adapter without coupling the pipeline to it."""
+    import os
+
+    selected = os.getenv("DUBX_TRANSLATION_PROVIDER", "argos").strip().casefold()
+    if selected == "argos":
+        return ArgosTranslationProvider()
+    if selected in {"openai", "openai-compatible"}:
+        return OpenAICompatibleTranslationProvider()
+    raise TranslationError(
+        f"Unknown translation provider {selected!r}. Choose 'argos' or 'openai-compatible'.",
+        503,
+    )
 
 
 @lru_cache(maxsize=1)
@@ -95,8 +107,10 @@ def _read_revision(path: Path) -> tuple[TranslationResult, dict[str, object]]:
 async def translate_transcript(
     media_id: str, transcript_id: str, target_language: str
 ) -> dict[str, object]:
-    if not target_language.strip():
-        raise TranslationError("Target language is required.", 422)
+    try:
+        target_language = normalize_language_code(target_language)
+    except ValueError as exc:
+        raise TranslationError(str(exc), 422) from exc
     try:
         stored = transcript_service.get_transcript(media_id, transcript_id)
     except transcript_service.TranscriptionError as exc:
@@ -115,7 +129,11 @@ async def translate_transcript(
             "The source transcript has no language. Re-transcribe it with an explicit language.",
             422,
         )
-    if source_language.casefold() == target_language.casefold():
+    try:
+        source_language = normalize_language_code(source_language)
+    except ValueError as exc:
+        raise TranslationError(f"Invalid source language code: {exc}", 422) from exc
+    if source_language == target_language:
         raise TranslationError("Source and target languages must be different.", 422)
 
     provider = _get_provider()

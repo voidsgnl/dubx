@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from apps.api.routes.health import router as health_router
+from apps.api.routes.languages import router as languages_router
 from apps.api.routes.jobs import router as jobs_router
 from apps.api.routes.media import router as media_router
 from apps.api.routes.projects import router as projects_router
@@ -20,6 +21,7 @@ app = FastAPI(
 )
 
 app.include_router(health_router, prefix="/api/v1")
+app.include_router(languages_router, prefix="/api/v1")
 app.include_router(jobs_router, prefix="/api/v1")
 app.include_router(voice_router, prefix="/api/v1")
 app.include_router(media_router, prefix="/api/v1")

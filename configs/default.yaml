@@ -17,3 +17,8 @@ processing:
 storage:
   backend: local
   database_url: sqlite:///./data/dubx.db
+
+ai:
+  translation:
+    provider: argos # argos or openai-compatible; override with DUBX_TRANSLATION_PROVIDER
+    model: gpt-4o-mini # used only by the optional OpenAI-compatible adapter

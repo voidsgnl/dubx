@@ -1,3 +1,20 @@
-# Providers
+# Provider adapters
 
-Adapters for external speech, translation, voice, and storage services. Expose provider-neutral interfaces so implementations can be swapped without changing pipeline logic.
+DUBX uses provider-neutral contracts in `engines/*/provider.py`. Pipeline services resolve an adapter at runtime; provider selection is configuration, not a pipeline rewrite.
+
+## Translation
+
+- `argos` (default): optional offline Argos Translate packages. Install with `uv sync --extra translation` and install the required language pair packages.
+- `openai-compatible`: optional hosted translation through a Chat Completions-compatible endpoint. Configure `DUBX_TRANSLATION_PROVIDER=openai-compatible`, `OPENAI_API_KEY`, and optionally `OPENAI_BASE_URL` and `DUBX_TRANSLATION_MODEL`. The default base URL is `https://api.openai.com/v1`; the default model is `gpt-4o-mini`.
+
+The hosted adapter uses the standard library only. It sends dialogue text to the configured endpoint and asks for a JSON translation response. API credentials are read from the process environment and are never returned by the API. Hosted requests incur provider charges and require an internet connection. No API key is required for the default offline path.
+
+## Adding another provider
+
+1. Implement the relevant protocol in the corresponding engine provider module.
+2. Normalize the provider's output into the shared `core` result models.
+3. Add explicit configuration-based selection in the engine service.
+4. Add tests for success, invalid responses, missing credentials, timeouts, and provider errors.
+5. Document its dependencies, configuration, supported languages, and cost/network requirements.
+
+Provider-specific SDKs and model assets must remain optional. The core installation must not download AI model weights.
