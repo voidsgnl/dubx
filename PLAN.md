@@ -244,7 +244,8 @@ Improve scale, language coverage, extensibility, and reliability.
 - [x] Add a starter language catalog for English, Spanish, French, Chichewa, Portuguese, and Swahili, with API discovery and Studio target-language population. Provider-specific language-pair availability remains dynamic.
 - [x] Add a hosted OpenAI-compatible translation adapter alongside the optional offline Argos adapter, selected through environment configuration.
 - [x] Document provider contracts, configuration, optional dependencies, network requirements, and hosted API cost considerations.
-- [ ] Add hosted transcription and text-to-speech adapters behind the existing provider protocols.
+- [x] Add a hosted OpenAI-compatible transcription adapter behind the existing speech-recognition protocol; hosted audio uploads are currently limited to 25 MiB.
+- [ ] Add hosted text-to-speech adapters behind the existing voice provider protocol.
 - [ ] Add more language packs and evaluate language-specific quality with real dialogue samples.
 - [ ] Add provider and engine plugin discovery beyond the current explicit adapter selection.
 - [ ] Add batch project processing.
@@ -259,7 +260,7 @@ Improve scale, language coverage, extensibility, and reliability.
 
 **Continue Phase 12 — complete API-first provider coverage.**
 
-The starter language catalog and optional hosted translation adapter are now implemented. Next, add hosted transcription and text-to-speech adapters behind the existing provider protocols, keeping provider SDKs and credentials optional. Then expose provider readiness and language-pair availability accurately in the Studio. Evaluate quality with real dialogue samples before expanding the declared language coverage.
+The starter language catalog, optional hosted translation adapter, and optional hosted timestamped-transcription adapter are now implemented. Next, add hosted text-to-speech behind the existing voice provider protocol, then expose provider readiness and language-pair availability accurately in the Studio. Then expose provider readiness and language-pair availability accurately in the Studio. Evaluate quality with real dialogue samples before expanding the declared language coverage.
 
 The standard installation must remain lightweight: no large model downloads, no mandatory hosted subscription, and no unnecessary background services.
 

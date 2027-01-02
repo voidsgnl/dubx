@@ -53,7 +53,10 @@ async def transcribe_media(
         )
     except RuntimeError as exc:
         message = str(exc)
-        status = 503 if "not installed" in message else 422
+        status = 503 if any(
+            marker in message.casefold()
+            for marker in ("not installed", "not configured", "could not reach", "http 429", "http 5")
+        ) else 422
         raise TranscriptionError(message, status) from exc
     except Exception as exc:
         raise TranscriptionError(f"Speech transcription failed: {exc}") from exc

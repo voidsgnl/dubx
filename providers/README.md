@@ -2,6 +2,13 @@
 
 DUBX uses provider-neutral contracts in `engines/*/provider.py`. Pipeline services resolve an adapter at runtime; provider selection is configuration, not a pipeline rewrite.
 
+## Speech transcription
+
+- `faster-whisper` (default): optional local CPU/int8 transcription. Install with `uv sync --extra speech`; model weights are fetched only when transcription is requested.
+- `openai-compatible`: optional hosted transcription. Set `DUBX_SPEECH_PROVIDER=openai-compatible`, `OPENAI_API_KEY`, and optionally `OPENAI_BASE_URL` and `DUBX_TRANSCRIPTION_MODEL`. The default model is `whisper-1`.
+
+The hosted adapter requests timestamped segments and normalizes them into the shared transcript model. It currently enforces a 25 MiB upload ceiling; longer WAV files may need to be compressed or split before using this hosted path. Hosted requests send audio to the configured service and incur provider charges.
+
 ## Translation
 
 - `argos` (default): optional offline Argos Translate packages. Install with `uv sync --extra translation` and install the required language pair packages.

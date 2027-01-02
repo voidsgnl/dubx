@@ -165,6 +165,7 @@ The initial language catalog exposes English (`en`), Spanish (`es`), French (`fr
 
 - `GET /api/v1/languages` — list the starter language catalog.
 - `GET /api/v1/languages/{language_code}` — retrieve a language by code or common name (for example, `Chichewa`).
+- Transcription defaults to the optional local Faster-Whisper adapter. Set `DUBX_SPEECH_PROVIDER=openai-compatible`, `OPENAI_API_KEY`, and optionally `OPENAI_BASE_URL` / `DUBX_TRANSCRIPTION_MODEL` to use hosted timestamped transcription (default model `whisper-1`; current upload ceiling 25 MiB).
 - Translation defaults to the optional offline Argos adapter. Set `DUBX_TRANSLATION_PROVIDER=openai-compatible`, `OPENAI_API_KEY`, and optionally `OPENAI_BASE_URL` / `DUBX_TRANSLATION_MODEL` to use a hosted Chat Completions-compatible provider. The default hosted model is `gpt-4o-mini`.
 - Hosted translation sends dialogue text to the configured provider and may incur API charges. Credentials stay in environment configuration and are never exposed by the API. No hosted key or large model download is required for the default installation.
 

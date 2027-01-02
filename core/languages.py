@@ -10,7 +10,6 @@ _ALIASES = {
     "chichewa": "ny",
     "chewa": "ny",
     "kiswahili": "sw",
-    "swahili": "sw",
 }
 _CATALOG_PATH = Path(__file__).resolve().parents[1] / "languages" / "registry" / "catalog.json"
 
