@@ -20,7 +20,7 @@ from core.voice import (
 )
 from engines.media.audio import AudioExtractionError, _find_source
 from engines.translation.service import TranslationError, get_translation
-from engines.voice.provider import PiperVoiceProvider, VoiceProvider
+from engines.voice.provider import OpenAICompatibleVoiceProvider, PiperVoiceProvider, VoiceProvider
 
 
 class VoiceGenerationError(Exception):
@@ -31,7 +31,14 @@ class VoiceGenerationError(Exception):
 
 @lru_cache(maxsize=1)
 def _get_provider() -> VoiceProvider:
-    return PiperVoiceProvider()
+    selected = os.getenv("DUBX_TTS_PROVIDER", "piper").strip().lower()
+    if selected == "piper":
+        return PiperVoiceProvider()
+    if selected in {"openai", "openai-compatible"}:
+        return OpenAICompatibleVoiceProvider()
+    raise VoiceGenerationError(
+        f"Unknown text-to-speech provider '{selected}'.", 503
+    )
 
 
 def _provider_error_status(message: str) -> int:
@@ -42,27 +49,10 @@ def _provider_error_status(message: str) -> int:
     return 422
 
 
-def _voice_root() -> Path:
-    return Path(os.getenv("DUBX_PIPER_VOICES", "models/voices/piper")).expanduser().resolve()
-
-
-def _voice_model(voice_id: str) -> Path:
+def _validate_voice_id(voice_id: str) -> str:
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", voice_id):
         raise VoiceGenerationError("Invalid voice identifier.", 400)
-    root = _voice_root()
-    model = (root / f"{voice_id}.onnx").resolve()
-    if not model.is_relative_to(root):
-        raise VoiceGenerationError("Invalid voice model path.", 400)
-    config = Path(f"{model}.json").resolve()
-    if not config.is_relative_to(root):
-        raise VoiceGenerationError("Invalid Piper voice configuration path.", 400)
-    if not model.is_file() or not config.is_file():
-        raise VoiceGenerationError(
-            f"Voice '{voice_id}' requires a local .onnx model and matching "
-            ".onnx.json configuration.",
-            404,
-        )
-    return model
+    return voice_id
 
 
 def _delivery_for_segment(
@@ -145,7 +135,8 @@ async def generate_translation_voices(
     voice_ids = set(assignments.values())
     if request.default_voice_id:
         voice_ids.add(request.default_voice_id)
-    models = {voice_id: _voice_model(voice_id) for voice_id in voice_ids}
+    for voice_id in voice_ids:
+        _validate_voice_id(voice_id)
 
     segment_voices: list[str] = []
     for index, segment in enumerate(translation["segments"]):
@@ -180,7 +171,7 @@ async def generate_translation_voices(
                     _apply_pronunciation(
                         segment["translated_text"], request.pronunciation_overrides
                     ),
-                    voice_model=models[voice_id],
+                    voice_id=voice_id,
                     output_path=output_path,
                     speaking_rate=float(delivery_instruction["speaking_rate"]),
                 )
@@ -255,7 +246,20 @@ async def generate_translation_voices(
 
 def list_available_voices() -> list[dict[str, str]]:
     """List configured Piper voices without exposing model filesystem paths."""
-    root = _voice_root()
+    provider = _get_provider()
+    if provider.name == "openai-compatible":
+        configured = os.getenv(
+            "DUBX_TTS_VOICES",
+            "alloy,ash,coral,echo,fable,onyx,nova,sage,shimmer",
+        )
+        return [
+            {"voice_id": item.strip()}
+            for item in configured.split(",")
+            if re.fullmatch(r"[A-Za-z0-9_.-]+", item.strip())
+        ]
+    root = Path(
+        os.getenv("DUBX_PIPER_VOICES", "models/voices/piper")
+    ).expanduser().resolve()
     if not root.is_dir():
         return []
     voices = []
@@ -310,7 +314,7 @@ async def regenerate_voice_segment(
 
     segment = segments[segment_index]
     voice_id = request.voice_id or segment["voice_id"]
-    model = _voice_model(voice_id)
+    _validate_voice_id(voice_id)
     pronunciation_overrides = (
         request.pronunciation_overrides
         if request.pronunciation_overrides is not None
@@ -343,7 +347,7 @@ async def regenerate_voice_segment(
         audio_metadata = await asyncio.to_thread(
             provider.synthesize,
             synthesis_text,
-            voice_model=model,
+            voice_id=voice_id,
             output_path=output_path,
             speaking_rate=float(delivery_instruction.get("speaking_rate", 1.0)),
         )

@@ -245,7 +245,7 @@ Improve scale, language coverage, extensibility, and reliability.
 - [x] Add a hosted OpenAI-compatible translation adapter alongside the optional offline Argos adapter, selected through environment configuration.
 - [x] Document provider contracts, configuration, optional dependencies, network requirements, and hosted API cost considerations.
 - [x] Add a hosted OpenAI-compatible transcription adapter behind the existing speech-recognition protocol; hosted audio uploads are currently limited to 25 MiB.
-- [ ] Add hosted text-to-speech adapters behind the existing voice provider protocol.
+- [x] Add an OpenAI-compatible hosted text-to-speech adapter behind the provider-neutral voice ID contract; Piper remains the default local provider.
 - [ ] Add more language packs and evaluate language-specific quality with real dialogue samples.
 - [ ] Add provider and engine plugin discovery beyond the current explicit adapter selection.
 - [ ] Add batch project processing.
@@ -260,7 +260,7 @@ Improve scale, language coverage, extensibility, and reliability.
 
 **Continue Phase 12 — complete API-first provider coverage.**
 
-The starter language catalog, optional hosted translation adapter, and optional hosted timestamped-transcription adapter are now implemented. Next, add hosted text-to-speech behind the existing voice provider protocol, then expose provider readiness and language-pair availability accurately in the Studio. Then expose provider readiness and language-pair availability accurately in the Studio. Evaluate quality with real dialogue samples before expanding the declared language coverage.
+The starter language catalog, optional hosted translation adapter, optional hosted timestamped-transcription adapter, and optional hosted text-to-speech adapter are implemented. Next, expose provider readiness and language-pair availability accurately in the Studio, then evaluate quality with real dialogue samples before expanding the declared language coverage. Evaluate quality with real dialogue samples before expanding the declared language coverage.
 
 The standard installation must remain lightweight: no large model downloads, no mandatory hosted subscription, and no unnecessary background services.
 
@@ -315,7 +315,7 @@ A milestone is complete when:
 | Transcription and transcript review | Local provider, revision listing/retrieval/edit API, subtitle-derived revisions and alignment diagnostics implemented; automatic subtitle-first routing and runtime verification remain outstanding |
 | Speaker diarization | Local pyannote adapter, overlap assignment, and API revision flow implemented; verification pending |
 | Translation | Optional offline Argos and configurable OpenAI-compatible hosted adapters; six-language starter catalog, ISO/BCP-47 normalization, aligned segment translation, immutable revisions, edit API, and fit review implemented; provider runtime and language-quality verification pending |
-| Voice generation | Local Piper provider, voice catalog, per-speaker assignments, pronunciation overrides, per-segment WAV artifacts, audio preview, immutable manifests, single-segment regeneration, delivery metadata, and timing assessment implemented; runtime verification pending |
+| Voice generation | Provider-neutral voice ID contract, default local Piper provider, optional OpenAI-compatible hosted WAV synthesis, per-speaker assignments, pronunciation overrides, per-segment WAV artifacts, audio preview, immutable manifests, single-segment regeneration, delivery metadata, and timing assessment implemented; runtime verification pending |
 | Emotion, delivery, and timing | Piper speaking-rate control, duration assessment, and conservative FFmpeg single-segment timing fit implemented; expressive emotion synthesis and interactive timeline editing remain outstanding |
 | Lip synchronization | Shared contracts, host-side worker adapter, and pinned MuseTalk source assessment implemented; concrete GPU worker, face association, API orchestration, and synchronized rendering remain outstanding |
 | Audio mixing | Implemented; automatic dialogue/music/effects stem separation and section-only re-rendering remain outstanding |

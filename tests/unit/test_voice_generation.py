@@ -57,7 +57,7 @@ def make_translation(root: Path) -> tuple[str, str]:
 class FakeVoiceProvider:
     name = "fake-piper"
 
-    def synthesize(self, text, *, voice_model, output_path, speaking_rate=1.0):
+    def synthesize(self, text, *, voice_id, output_path, speaking_rate=1.0):
         output_path.parent.mkdir(parents=True, exist_ok=True)
         with wave.open(str(output_path), "wb") as audio:
             audio.setnchannels(1)
@@ -122,14 +122,14 @@ async def test_requires_voice_for_every_speaker_or_default(
 
 
 @pytest.mark.asyncio
-async def test_missing_voice_model_is_reported_without_creating_revision(
+async def test_missing_voice_id_is_reported_without_creating_revision(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DUBX_MEDIA_ROOT", str(tmp_path))
     monkeypatch.setenv("DUBX_PIPER_VOICES", str(tmp_path / "missing-voices"))
     media_id, translation_id = make_translation(tmp_path)
     request = VoiceGenerationRequest(default_voice_id="missing-voice")
-    with pytest.raises(service.VoiceGenerationError, match="requires a local"):
+    with pytest.raises(service.VoiceGenerationError, match="Piper voice requires"):
         await service.generate_translation_voices(media_id, translation_id, request)
     assert not (tmp_path / media_id / "artifacts" / "voice").exists()
 
@@ -201,11 +201,11 @@ async def test_pronunciation_overrides_are_applied_and_recorded(
             self.spoken_text = []
             self.speaking_rates = []
 
-        def synthesize(self, text, *, voice_model, output_path, speaking_rate=1.0):
+        def synthesize(self, text, *, voice_id, output_path, speaking_rate=1.0):
             self.spoken_text.append(text)
             self.speaking_rates.append(speaking_rate)
             return super().synthesize(
-                text, voice_model=voice_model, output_path=output_path, speaking_rate=speaking_rate
+                text, voice_id=voice_id, output_path=output_path, speaking_rate=speaking_rate
             )
 
     provider = RecordingProvider()

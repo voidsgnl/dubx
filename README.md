@@ -31,13 +31,13 @@ See [the lightweight architecture decision](docs/lightweight-architecture.md), [
 - Validate uploads and inspect media streams, duration, codecs, and format with FFprobe.
 - Keep imported source media separate from generated artifacts.
 - Extract mono, 16 kHz PCM WAV audio from imported videos for speech processing.
-- Transcribe prepared audio locally with Faster-Whisper, returning timestamped segments and detected language.
+- Transcribe prepared audio with optional local Faster-Whisper or a hosted OpenAI-compatible speech API, returning timestamped segments and detected language.
 - Save each transcription as a separate JSON artifact so a later run does not overwrite an earlier transcript.
 - Run local speaker diarization and assign per-revision speaker IDs using temporal overlap (runtime verification pending).
-- Translate transcript segments locally through Argos Translate while preserving source timestamps and speaker assignments.
+- Translate transcript segments through optional offline Argos Translate or an OpenAI-compatible hosted API while preserving source timestamps and speaker assignments.
 - Save translation results as immutable revisions and edit translated text without changing source alignment.
 - Assess translated dialogue against a configurable character budget and optionally generate shorter alternatives with a local Ollama model, saving accepted adaptations as child revisions.
-- Generate separate WAV dialogue segments using local Piper voices, with per-speaker voice assignments and immutable generation manifests.
+- Generate separate WAV dialogue segments using the configured Piper or OpenAI-compatible TTS provider, with per-speaker voice assignments and immutable generation manifests. Hosted synthesis is optional and uses environment-configured credentials.
 - Apply per-segment speaking-rate controls through Piper's native length-scale setting (0.75x–1.25x); emotion and delivery labels are retained as metadata because Piper does not provide expressive emotion controls through this adapter.
 - Compare generated speech duration with each source dialogue window and identify segments that are too short, too long, or within tolerance.
 - Define provider-independent lip-sync segment inputs and explicit synchronized/skipped outcomes so future backends can be integrated without coupling the pipeline to one model.

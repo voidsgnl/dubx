@@ -53,7 +53,7 @@ def test_voice_generation_api_creates_per_segment_artifacts(tmp_path: Path, monk
     class FakeProvider:
         name = "fake-piper"
 
-        def synthesize(self, text, *, voice_model, output_path, speaking_rate=1.0):
+        def synthesize(self, text, *, voice_id, output_path, speaking_rate=1.0):
             with wave.open(str(output_path), "wb") as audio:
                 audio.setnchannels(1)
                 audio.setsampwidth(2)

@@ -16,6 +16,13 @@ The hosted adapter requests timestamped segments and normalizes them into the sh
 
 The hosted adapter uses the standard library only. It sends dialogue text to the configured endpoint and asks for a JSON translation response. API credentials are read from the process environment and are never returned by the API. Hosted requests incur provider charges and require an internet connection. No API key is required for the default offline path.
 
+## Text-to-speech
+
+- `piper` (default): optional local Piper CLI and installed `.onnx` voice models. Set `DUBX_TTS_PROVIDER=piper` and `DUBX_PIPER_VOICES` if using a non-default model directory. No model is downloaded by DUBX.
+- `openai-compatible`: optional hosted WAV synthesis. Set `DUBX_TTS_PROVIDER=openai-compatible`, `OPENAI_API_KEY`, and optionally `OPENAI_BASE_URL` and `DUBX_TTS_MODEL` (default `tts-1`). The endpoint is `/audio/speech`; `DUBX_TTS_VOICES` can override the comma-separated voice catalog shown by the API.
+
+Hosted synthesis sends translated dialogue text to the configured provider and incurs provider charges. Requests are made per dialogue segment; no audio or voice model is downloaded into the application. Credentials are read from the process environment and are never returned by the API. The hosted adapter requests WAV output so the existing mixing and timing pipeline remains provider-neutral. The standard Piper path remains the default and requires no API key.
+
 ## Adding another provider
 
 1. Implement the relevant protocol in the corresponding engine provider module.
