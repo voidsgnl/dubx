@@ -153,14 +153,14 @@ async function refreshVoiceView(){
  const list=$("local-voices"),rev=$("voice-revisions"),mid=$("voice-media").value,previousVoice=$("voice-default-model").value;
  list.replaceChildren();rev.replaceChildren();
  $("voice-translation").replaceChildren(new Option("Select translation",""));
- $("voice-default-model").replaceChildren(new Option("Select installed voice",""));
+ $("voice-default-model").replaceChildren(new Option("Select available voice",""));
  $("mix-voice-revision").replaceChildren(new Option("Select generated voice revision",""));
  $("export-list").replaceChildren();$("export-current").replaceChildren();
  $("mix-preview").removeAttribute("src");$("mix-summary").textContent="Create a mix to preview the dubbed soundtrack.";
  if(!mid){safe(list,"div","empty-state","Select a media asset to load installed voices.");safe(rev,"div","empty-state","Generated voice revisions will appear here.");return}
  let local=[],translationsList=[],revisions=[];
  try{local=await api("/media/voice-models");}catch(e){safe(list,"div","empty-state","Could not load installed voices: "+e.message)}
- if(local.length){local.forEach(v=>{const row=safe(list,"div","data-row"),body=safe(row,"div","data-row-main");safe(body,"b","",v.name||v.voice_id);safe(body,"small","","Installed Piper voice");$("voice-default-model").add(new Option(v.name||v.voice_id,v.voice_id))});$("voice-default-model").value=local.some(v=>v.voice_id===previousVoice)?previousVoice:local[0].voice_id;}
+ if(local.length){local.forEach(v=>{const row=safe(list,"div","data-row"),body=safe(row,"div","data-row-main");safe(body,"b","",v.name||v.voice_id);safe(body,"small","","Available voice · configured provider");$("voice-default-model").add(new Option(v.name||v.voice_id,v.voice_id))});$("voice-default-model").value=local.some(v=>v.voice_id===previousVoice)?previousVoice:local[0].voice_id;}
  else safe(list,"div","empty-state","No local Piper voices are installed. Add a voice model to the configured voice directory.");
  try{translationsList=await api("/media/"+mid+"/translations");}catch(e){toast("Could not load translations: "+e.message,true)}
  translations=translationsList;
