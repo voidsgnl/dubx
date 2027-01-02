@@ -11,6 +11,7 @@ import wave
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
+from typing import Callable
 
 from core.voice import (
     VoiceGenerationRequest,
@@ -98,7 +99,8 @@ def _voice_dir(media_id: str) -> Path:
 
 
 async def generate_translation_voices(
-    media_id: str, translation_id: str, request: VoiceGenerationRequest
+    media_id: str, translation_id: str, request: VoiceGenerationRequest,
+    progress_callback: Callable[[int, int], None] | None = None,
 ) -> dict[str, object]:
     try:
         translation = get_translation(media_id, translation_id)
@@ -192,6 +194,9 @@ async def generate_translation_voices(
                 raise VoiceGenerationError(
                     f"Voice generation failed for segment {index}: {exc}", 422
                 ) from exc
+
+            if progress_callback is not None:
+                progress_callback(index + 1, len(translation["segments"]))
 
             output_segments.append(
                 {

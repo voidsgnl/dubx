@@ -64,7 +64,13 @@ def initialize_database() -> None:
             imported_at TEXT NOT NULL,
             payload TEXT NOT NULL
         )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS processing_jobs (
+            job_id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(project_id),
+            media_id TEXT, status TEXT NOT NULL, created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL, payload TEXT NOT NULL
+        )""")
         db.execute("CREATE INDEX IF NOT EXISTS idx_projects_updated ON projects(updated_at DESC)")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_jobs_media_created ON processing_jobs(media_id, created_at DESC)")
         db.execute("""CREATE INDEX IF NOT EXISTS idx_media_project_imported
             ON media_assets(project_id, imported_at DESC)""")
 
@@ -175,3 +181,41 @@ def list_project_media(project_id: UUID, *, limit: int = 50, offset: int = 0) ->
             (str(project_id), limit, offset),
         ).fetchall()
     return [MediaAsset.model_validate_json(row["payload"]) for row in rows]
+
+
+def create_processing_job(job):
+    initialize_database()
+    with _connection() as db:
+        db.execute("INSERT INTO processing_jobs VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (str(job.job_id), str(job.project_id), str(job.media_id) if job.media_id else None,
+             job.status, job.created_at.isoformat(), job.updated_at.isoformat(), job.model_dump_json()))
+    return job
+
+
+def get_processing_job(job_id: UUID):
+    initialize_database()
+    with _connection() as db:
+        row = db.execute("SELECT payload FROM processing_jobs WHERE job_id = ?", (str(job_id),)).fetchone()
+    if row is None:
+        raise ProjectNotFoundError(f"Processing job '{job_id}' was not found.")
+    from core.projects import ProcessingJob
+    return ProcessingJob.model_validate_json(row["payload"])
+
+
+def list_processing_jobs(media_id: UUID, *, limit: int = 50):
+    initialize_database()
+    with _connection() as db:
+        rows = db.execute("SELECT payload FROM processing_jobs WHERE media_id = ? ORDER BY created_at DESC LIMIT ?",
+                          (str(media_id), limit)).fetchall()
+    from core.projects import ProcessingJob
+    return [ProcessingJob.model_validate_json(row["payload"]) for row in rows]
+
+
+def update_processing_job(job):
+    initialize_database()
+    with _connection() as db:
+        cursor = db.execute("UPDATE processing_jobs SET status = ?, updated_at = ?, payload = ? WHERE job_id = ?",
+            (job.status, job.updated_at.isoformat(), job.model_dump_json(), str(job.job_id)))
+        if cursor.rowcount == 0:
+            raise ProjectNotFoundError(f"Processing job '{job.job_id}' was not found.")
+    return job
