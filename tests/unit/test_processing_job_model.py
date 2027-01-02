@@ -4,7 +4,8 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import ValidationError
 
-from core.projects import ProcessingJob
+from core.projects import MediaAsset, ProcessingJob, Project
+from engines.projects.repository import (create_processing_job, create_project, get_processing_job, list_processing_jobs, register_media, update_processing_job)
 
 
 def test_processing_job_lifecycle_contract() -> None:
@@ -40,3 +41,32 @@ def test_job_routes_are_registered() -> None:
     assert "/api/v1/media/{media_id}/jobs/{job_id}" in paths
     assert "/api/v1/media/{media_id}/jobs/{job_id}/cancel" in paths
     assert "/api/v1/media/{media_id}/jobs/{job_id}/retry" in paths
+
+def test_processing_job_is_persisted_and_queryable(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("DUBX_DATABASE_PATH", str(tmp_path / "jobs.sqlite3"))
+    project = create_project(Project(name="Job persistence test"))
+    asset = MediaAsset(
+        project_id=project.project_id,
+        filename="sample.mp4",
+        relative_path="source/original.mp4",
+        size_bytes=100,
+    )
+    register_media(asset)
+    job = ProcessingJob(
+        project_id=project.project_id,
+        media_id=asset.media_id,
+        stage="mix_audio",
+    )
+
+    create_processing_job(job)
+    loaded = get_processing_job(job.job_id)
+    assert loaded.job_id == job.job_id
+    assert list_processing_jobs(asset.media_id)[0].job_id == job.job_id
+
+    running = ProcessingJob.model_validate({
+        **loaded.model_dump(), "status": "running",
+        "started_at": datetime.now(UTC), "progress": 10,
+        "updated_at": datetime.now(UTC),
+    })
+    update_processing_job(running)
+    assert get_processing_job(job.job_id).status == "running"
