@@ -94,7 +94,13 @@ def analyze_subtitle_alignment(
 
     sorted_levels = sorted(frames)
     noise_floor = sorted_levels[max(0, int((len(sorted_levels) - 1) * 0.2))]
-    threshold = max(MIN_RMS, noise_floor * ACTIVITY_MULTIPLIER)
+    # Cap the adaptive threshold below peak activity. This keeps continuous
+    # speech/music from being classified as silence when no quiet baseline exists.
+    peak_level = sorted_levels[-1]
+    threshold = max(
+        MIN_RMS,
+        min(noise_floor * ACTIVITY_MULTIPLIER, peak_level * 0.6),
+    )
 
     findings: list[dict[str, Any]] = []
     ordered = sorted(cues, key=lambda cue: (float(cue["start"]), float(cue["end"])))
