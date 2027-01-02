@@ -356,6 +356,10 @@ def preview_transcript_offset(
     result, _ = _read_revision(_find_revision(project_dir, transcript_id))
     if result.media_id != media_id:
         raise TranscriptionError("Transcript does not belong to this media.", 404)
+    if result.source_kind != "subtitle" or not result.source_subtitle_id:
+        raise TranscriptionError(
+            "Global subtitle offset correction requires a subtitle-derived transcript.", 422
+        )
     adjusted = []
     for segment in result.segments:
         start = segment.start + offset_seconds
