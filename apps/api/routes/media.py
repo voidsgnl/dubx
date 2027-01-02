@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
 
 from core.dubbing import DubbingSettings
-from core.speech import TranscriptEdit
+from core.speech import TranscriptEdit, TranscriptOffsetCorrection
 from engines.media.audio import AudioExtractionError, extract_audio
 from engines.media.service import MediaImportError, import_media
 from engines.media.settings import (
@@ -27,6 +27,8 @@ from engines.speech.service import (
     list_subtitle_imports,
     create_transcript_from_subtitle,
     analyze_transcript_alignment,
+    preview_transcript_offset,
+    apply_transcript_offset,
 )
 
 router = APIRouter(prefix="/media", tags=["media"])
@@ -208,6 +210,33 @@ def revise_media_transcript(
 def analyze_media_transcript_alignment(media_id: str, transcript_id: str) -> dict[str, object]:
     try:
         return analyze_transcript_alignment(media_id, transcript_id)
+    except TranscriptionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post(
+    "/{media_id}/transcripts/{transcript_id}/alignment/offset-preview",
+    summary="Preview a user-specified global subtitle timing offset",
+)
+def preview_media_transcript_offset(
+    media_id: str, transcript_id: str, correction: TranscriptOffsetCorrection
+) -> dict[str, object]:
+    try:
+        return preview_transcript_offset(media_id, transcript_id, correction.offset_seconds)
+    except TranscriptionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post(
+    "/{media_id}/transcripts/{transcript_id}/alignment/offset",
+    status_code=status.HTTP_201_CREATED,
+    summary="Apply a reviewed global subtitle timing offset as a new revision",
+)
+def apply_media_transcript_offset(
+    media_id: str, transcript_id: str, correction: TranscriptOffsetCorrection
+) -> dict[str, object]:
+    try:
+        return apply_transcript_offset(media_id, transcript_id, correction.offset_seconds)
     except TranscriptionError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
