@@ -251,7 +251,7 @@ Improve scale, language coverage, extensibility, and reliability.
 - [ ] Add provider and engine plugin discovery beyond the current explicit adapter selection.
 - [x] Add a provider-readiness API and Studio view for hosted API configuration; live connectivity is checked during actual operations.
 - [ ] Add batch project processing.
-- [ ] Add optional GPU acceleration and hardware-aware execution.
+- [ ] Integrate hosted API providers for speaker diarization and lip synchronization.
 - [ ] Add resource management for large media and limited-memory systems.
 - [ ] Add performance, reliability, and end-to-end test coverage.
 - [ ] Prepare packaging and distribution for supported platforms.
@@ -275,7 +275,7 @@ Keep the processing engines independent and connect them through shared contract
 - `engines/` — media, speech, speaker, translation, voice, emotion, lip-sync, audio, and rendering implementations.
 - `orchestration/` — pipeline execution, job state, progress, retries, and checkpoints.
 - `providers/` — adapters for external models and services.
-- `models/` — model definitions and metadata; large weights/checkpoints remain outside version control.
+- `providers/` — hosted AI service adapters and provider configuration.
 - `studio/` — editing, timeline, preview, and project workflows.
 - `languages/` — language metadata, locale rules, and language-specific resources.
 - `plugins/` — optional extensions.
