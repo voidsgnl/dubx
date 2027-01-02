@@ -6,9 +6,9 @@ dependency.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from math import hypot, isfinite
-from collections.abc import Sequence
 
 from engines.lipsync.tracking import FaceDetection, TrackedFaceDetection
 
