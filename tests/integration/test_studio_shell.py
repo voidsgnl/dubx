@@ -19,6 +19,9 @@ def test_studio_shell_and_assets_are_served():
     assert "Dashboard" not in page.text
     assert 'data-view="subtitles"' in page.text
     assert 'data-view="voices"' in page.text
+    assert 'id="generate-voices"' in page.text
+    assert 'id="create-audio-mix"' in page.text
+    assert 'id="render-export"' in page.text
 
     stylesheet = client.get("/studio.css")
     assert stylesheet.status_code == 200
@@ -35,3 +38,7 @@ def test_studio_shell_and_assets_are_served():
     assert "renderDialogue" in script.text
     assert "/revisions" in script.text
     assert "readTranscriptEditor" in script.text
+    assert "/translations/"+tid+"/voices" in script.text
+    assert "/voices/"+revision+"/mix" in script.text
+    assert "/mixes/"+mixId+"/render" in script.text
+    assert "mix-preview" in script.text

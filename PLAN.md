@@ -228,7 +228,9 @@ Build the editing experience around the working processing pipeline.
 - [x] Add local voice catalog and generated voice revision views.
 - [x] Connect per-media dubbing settings to the settings API.
 - [x] Add inline transcript and translation editing with immutable revision saves.
-- [ ] Complete audio preview/mix controls and export workflow integration.
+- [x] Connect voice generation to installed voice selection and translation revisions.
+- [x] Add generated dialogue preview, configurable soundtrack mixing, and mixed-audio preview.
+- [x] Connect final MP4 rendering, export history, and download links to rendering APIs.
 - [ ] Add processing progress and job lifecycle views.
 
 **Completion criteria:** Users can operate the complete dubbing workflow through the studio without relying on manual API calls.
