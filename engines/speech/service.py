@@ -343,3 +343,69 @@ def analyze_transcript_alignment(media_id: str, transcript_id: str) -> dict[str,
     finally:
         temporary.unlink(missing_ok=True)
     return {**report, "path": str(destination), "status": "analyzed"}
+
+
+
+def preview_transcript_offset(
+    media_id: str, transcript_id: str, offset_seconds: float
+) -> dict[str, object]:
+    """Preview a user-specified global shift without changing stored revisions."""
+    if not -3600 <= offset_seconds <= 3600:
+        raise TranscriptionError("Offset must be between -3600 and 3600 seconds.", 422)
+    project_dir = _project_dir(media_id)
+    result, _ = _read_revision(_find_revision(project_dir, transcript_id))
+    if result.media_id != media_id:
+        raise TranscriptionError("Transcript does not belong to this media.", 404)
+    adjusted = []
+    for segment in result.segments:
+        start = segment.start + offset_seconds
+        end = segment.end + offset_seconds
+        if start < 0 or end <= start or (
+            result.duration_seconds > 0 and end > result.duration_seconds + 0.5
+        ):
+            raise TranscriptionError(
+                "This offset would move one or more cues outside the media duration.", 422
+            )
+        adjusted.append({
+            "source_cue_id": segment.source_cue_id,
+            "text": segment.text,
+            "original_start": segment.start,
+            "original_end": segment.end,
+            "proposed_start": round(start, 3),
+            "proposed_end": round(end, 3),
+        })
+    return {
+        "media_id": media_id,
+        "transcript_id": transcript_id,
+        "offset_seconds": offset_seconds,
+        "segment_count": len(adjusted),
+        "segments": adjusted,
+        "creates_revision": True,
+        "applied": False,
+        "note": "The offset is user-specified; audio analysis does not estimate or verify it.",
+    }
+
+
+def apply_transcript_offset(
+    media_id: str, transcript_id: str, offset_seconds: float
+) -> dict[str, object]:
+    """Apply a reviewed global shift as a new immutable transcript revision."""
+    preview = preview_transcript_offset(media_id, transcript_id, offset_seconds)
+    project_dir = _project_dir(media_id)
+    parent, _ = _read_revision(_find_revision(project_dir, transcript_id))
+    shifted = [
+        segment.model_copy(update={
+            "start": segment.start + offset_seconds,
+            "end": segment.end + offset_seconds,
+        })
+        for segment in parent.segments
+    ]
+    updated = parent.model_copy(update={"segments": shifted})
+    payload, destination = _save_revision(project_dir, updated, parent_id=transcript_id)
+    return {
+        **payload,
+        "path": str(destination),
+        "status": "offset_applied",
+        "offset_seconds": offset_seconds,
+        "adjusted_segment_count": preview["segment_count"],
+    }
