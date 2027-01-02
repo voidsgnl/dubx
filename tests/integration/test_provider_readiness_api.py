@@ -17,8 +17,9 @@ def test_provider_readiness_reports_selected_providers_without_exposing_credenti
     assert body["providers"]["speech"]["selected"] == "openai-compatible"
     assert body["providers"]["translation"]["selected"] == "openai-compatible"
     assert body["providers"]["text_to_speech"]["selected"] == "openai-compatible"
-    assert body["providers"]["speech"]["options"][1]["status"] == "configured"
-    assert body["providers"]["text_to_speech"]["options"][1]["voices"] == ["coral", "alloy"]
+    assert body["providers"]["adaptation"]["selected"] == "openai-compatible"
+    assert body["providers"]["speech"]["options"][0]["status"] == "configured"
+    assert body["providers"]["text_to_speech"]["options"][0]["status"] == "configured"
     assert "do-not-return-this" not in response.text
     assert body["checks"] == {
         "credentials_exposed": False,
@@ -36,6 +37,7 @@ def test_provider_readiness_reports_missing_hosted_credentials(monkeypatch):
 
     assert response.status_code == 200
     body = response.json()
-    assert body["providers"]["speech"]["options"][1]["status"] == "needs_credentials"
-    assert body["providers"]["translation"]["options"][1]["status"] == "needs_credentials"
-    assert body["providers"]["text_to_speech"]["options"][1]["status"] == "needs_credentials"
+    assert body["providers"]["speech"]["options"][0]["status"] == "needs_credentials"
+    assert body["providers"]["translation"]["options"][0]["status"] == "needs_credentials"
+    assert body["providers"]["text_to_speech"]["options"][0]["status"] == "needs_credentials"
+    assert body["providers"]["adaptation"]["options"][0]["status"] == "needs_credentials"
