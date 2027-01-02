@@ -73,5 +73,5 @@ def test_rejects_invalid_frame_dimensions():
     with pytest.raises(MuseTalkFacePreparationError, match="dimensions"):
         prepare_reviewed_musetalk_frame(
             _tracked(), [_person((105, 90, 195, 210))],
-            frame_size=(640, 480),
+            frame_size=(0, 480),
         )

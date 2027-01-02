@@ -210,8 +210,10 @@ async def create_audio_mix(
     background_gain = request.background_gain_db
     dialogue_gain = request.dialogue_gain_db
     filter_parts = [
-        f"[0:a:0]aresample={SAMPLE_RATE},aformat=sample_fmts=fltp:channel_layouts=stereo,"
-        f"volume={background_gain}dB,apad,atrim=duration={media_duration:.6f}[bed]"
+        (
+            f"[0:a:0]aresample={SAMPLE_RATE},aformat=sample_fmts=fltp:channel_layouts=stereo,"
+            f"volume={background_gain}dB,apad,atrim=duration={media_duration:.6f}[bed]"
+        )
     ]
     dialogue_labels = []
     for index, (_, start) in enumerate(voice_inputs, start=1):
@@ -234,7 +236,10 @@ async def create_audio_mix(
     else:
         filter_parts.append("[dialogue]asplit=2[dialogue_sc][dialogue_mix]")
         filter_parts.append(
-            f"[bed][dialogue_sc]sidechaincompress=threshold=0.03:ratio={ratio}:"
+            f"[dialogue_sc]apad,atrim=duration={media_duration:.6f}[dialogue_sc_full]"
+        )
+        filter_parts.append(
+            f"[bed][dialogue_sc_full]sidechaincompress=threshold=0.03:ratio={ratio}:"
             "attack=20:release=450:makeup=1[ducked]"
         )
         dialogue_output = "[dialogue_mix]"

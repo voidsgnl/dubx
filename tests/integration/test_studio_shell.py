@@ -44,9 +44,9 @@ def test_studio_shell_and_assets_are_served():
     assert "renderDialogue" in script.text
     assert "/revisions" in script.text
     assert "readTranscriptEditor" in script.text
-    assert '"/translations/"+tid+"/voices' in script.text
-    assert '"/voices/"+revision+"/mix' in script.text
-    assert '"/mixes/"+mixId+"/render' in script.text
+    assert 'submitAndWatchJob(mid,"voice-generation/"+tid' in script.text
+    assert 'submitAndWatchJob(mid,"mix/"+revision' in script.text
+    assert 'submitAndWatchJob(mid,"render/"+mixId' in script.text
     assert "mix-preview" in script.text
     assert "v.segment_count" in script.text
 

@@ -21,10 +21,10 @@ app = FastAPI(
 
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(jobs_router, prefix="/api/v1")
+app.include_router(voice_router, prefix="/api/v1")
 app.include_router(media_router, prefix="/api/v1")
 app.include_router(projects_router, prefix="/api/v1")
 app.include_router(translations_router, prefix="/api/v1")
-app.include_router(voice_router, prefix="/api/v1")
 app.include_router(workflow_router, prefix="/api/v1")
 app.include_router(rendering_router, prefix="/api/v1")
 

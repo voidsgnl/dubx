@@ -1,7 +1,9 @@
 """Dependency-free parsers for common subtitle formats."""
 from __future__ import annotations
+
 import re
 from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SubtitleFormat = Literal["srt", "vtt", "ass", "ssa"]
@@ -20,7 +22,7 @@ class SubtitleCue(BaseModel):
     text: str = Field(min_length=1, max_length=20_000)
     settings: str | None = None
     @model_validator(mode="after")
-    def validate_range(self) -> "SubtitleCue":
+    def validate_range(self) -> SubtitleCue:
         if self.end <= self.start:
             raise ValueError("Subtitle cue end must be after its start.")
         if not self.text.strip():
@@ -78,7 +80,10 @@ def parse_vtt(content: str) -> list[SubtitleCue]:
     index = 1
     while index < len(lines):
         line = lines[index].strip()
-        if not line or line.startswith(("NOTE", "STYLE", "REGION")):
+        if not line:
+            index += 1
+            continue
+        if line.startswith(("NOTE", "STYLE", "REGION")):
             index += 1
             while index < len(lines) and lines[index].strip():
                 index += 1
