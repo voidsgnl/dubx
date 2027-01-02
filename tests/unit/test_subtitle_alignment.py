@@ -109,3 +109,16 @@ def test_alignment_handles_continuous_audio_without_quiet_baseline(tmp_path):
     )
     assert report["findings"][0]["code"] == "audio_activity_present"
     assert report["findings"][0]["audio_activity_ratio"] == 1.0
+
+
+
+def test_alignment_does_not_treat_audio_before_first_cue_as_missing_dialogue(tmp_path):
+    audio = tmp_path / "opening.wav"
+    _write_wav(audio, [(0.0, 8.0, 10000)])
+    report = analyze_subtitle_alignment(
+        audio, [_cue("1", 3.0, 4.0)],
+        subtitle_id="subtitle-1", transcript_id="transcript-1",
+    )
+    assert not any(
+        item["code"] == "possible_missing_subtitle" for item in report["findings"]
+    )
