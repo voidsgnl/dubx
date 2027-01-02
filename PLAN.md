@@ -219,15 +219,15 @@ Produce a complete dubbed video.
 
 Build the editing experience around the working processing pipeline.
 
-- [x] Create the initial lightweight web application shell and serve it from the same-origin API.
-- [x] Add project creation and media import screens connected to the project and media APIs.
-- [ ] Add a video preview and timeline.
-- [ ] Add transcript and translation editors.
-- [ ] Add speaker and voice management.
-- [ ] Add audio preview and mix controls.
-- [ ] Add job progress, logs, and error recovery views.
-- [ ] Add export settings and render history.
-- [ ] Connect all editing actions to the real backend pipeline.
+- [x] Implement the DUBX Studio visual system, navigation, dashboard, project library, media library, and project workspace.
+- [x] Connect project creation, media import, and media listing to the project/media APIs.
+- [x] Add subtitle track import, embedded subtitle discovery/extraction, and subtitle-derived transcript creation.
+- [x] Connect transcript revision listing and dialogue display to the transcript APIs.
+- [x] Connect transcript translation creation and translation revision display.
+- [x] Add local voice catalog and generated voice revision views.
+- [x] Connect per-media dubbing settings to the settings API.
+- [ ] Complete interactive editing, audio preview/mix controls, and export workflow integration.
+- [ ] Add processing progress and job lifecycle views.
 
 **Completion criteria:** Users can operate the complete dubbing workflow through the studio without relying on manual API calls.
 
@@ -310,7 +310,7 @@ A milestone is complete when:
 | Lip synchronization | Shared contracts, host-side worker adapter, and pinned MuseTalk source assessment implemented; concrete GPU worker, face association, API orchestration, and synchronized rendering remain outstanding |
 | Audio mixing | Implemented; automatic dialogue/music/effects stem separation and section-only re-rendering remain outstanding |
 | Final rendering | Standard H.264/AAC export implemented; async jobs and lip-synced rendering remain outstanding |
-| Studio UI | Not started |
+| Studio UI | Initial DUBX Studio redesign implemented; project dashboard, media library, subtitle manager, transcript and translation workflows, voice library, provider overview, project settings, and studio workspace are connected to existing APIs |
 
 > Keep this snapshot synchronized with the actual code. A planned feature should only be marked implemented after it exists and has been verified.
 
