@@ -83,6 +83,7 @@ Allow users to import source videos and inspect their technical properties.
 - `GET /api/v1/media/{media_id}/subtitles/embedded`
 - `POST /api/v1/media/{media_id}/subtitles/embedded/{stream_index}/extract`
 - `POST /api/v1/media/{media_id}/audio`
+- `POST /api/v1/media/{media_id}/transcript/prepare` (subtitle-first transcript preparation; optional `subtitle_id` and `language`)
 
 **Completion criteria:** A user can import a valid video, retrieve its project/asset information, and reliably manage the imported source without modifying it.
 
@@ -110,7 +111,7 @@ Turn extracted audio into editable, timestamped dialogue.
 - [x] Enable voice-activity filtering to reduce non-speech segments.
 - [x] List imported subtitle tracks and create immutable subtitle-derived transcript revisions with track and cue provenance.
 - [~] Compare subtitle cue windows and inter-cue gaps against local audio activity; flag low-activity cues, active gaps and overlapping cues (signal-level review hints implemented; semantic speech verification and precise automatic offset estimation remains outstanding; the studio exposes a user-reviewed global offset preview and apply action).
-- [ ] Prefer validated subtitles over full-movie transcription; use transcription APIs only for uncovered or uncertain intervals, or when no usable subtitles exist.
+- [x] Add subtitle-first transcript preparation: automatically use one unambiguous imported subtitle track, request a choice when multiple tracks exist, and fall back to speech recognition when none are usable.
 - [~] Add speaker diarization and stable speaker identifiers (local pyannote provider, overlap-based segment assignment, and immutable revision API implemented; execution verification pending).
 - [~] Store immutable transcript revisions; add segment-level confidence metadata (implemented; verification pending).
 - [~] Expose transcript data through the API; listing, retrieval, immutable edits, subtitle selection, and subtitle-derived transcript creation are implemented; speaker management and verification remain pending; the studio now exposes diarization and manual speaker-ID editing.
@@ -383,3 +384,12 @@ Agents must distinguish clearly between tests that were run and tests that were 
 - [x] Create immutable subtitle-derived transcript revisions and cue provenance links.
 - [~] Add deterministic subtitle/audio alignment diagnostics and timing correction; signal-level checks and user-reviewed global offset preview/application are implemented, while automatic speech-based offset estimation, speech verification and UI review remain outstanding.
 
+
+
+## Quality evaluation
+
+- [x] Add a lightweight offline evaluation harness for reference-based transcription WER/CER, translation text-difference metrics, dialogue timing boundary error, and PCM WAV health.
+- [x] Support optional human review ratings for translation accuracy/naturalness, voice naturalness, speaker consistency, and synchronization.
+- [ ] Run representative real-media evaluation scenes across configured speech, translation, and TTS providers; record provider/model, language pair, and reviewer results before selecting defaults.
+
+See `docs/quality-evaluation.md` for the manifest format and evaluation protocol. Automated text metrics do not measure semantic translation quality or perceived voice naturalness; those require fluent human review.

@@ -1,6 +1,6 @@
 import struct
-from pathlib import Path
 import wave
+from pathlib import Path
 
 import pytest
 
