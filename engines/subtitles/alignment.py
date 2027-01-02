@@ -6,6 +6,7 @@ produce audio activity, so findings are review hints rather than proof.
 from __future__ import annotations
 
 import math
+import sys
 import wave
 from array import array
 from pathlib import Path
@@ -47,7 +48,7 @@ def _read_rms_frames(audio_path: Path) -> tuple[list[float], float, int]:
                 values.frombytes(raw)
                 if values.itemsize != 2:
                     raise SubtitleAlignmentError("Unsupported PCM sample width.")
-                if __import__("sys").byteorder != "little":
+                if sys.byteorder != "little":
                     values.byteswap()
                 if channels > 1:
                     mono = [
@@ -104,7 +105,7 @@ def analyze_subtitle_alignment(
 
     findings: list[dict[str, Any]] = []
     ordered = sorted(cues, key=lambda cue: (float(cue["start"]), float(cue["end"])))
-    previous_end = 0.0
+    previous_end: float | None = None
     for cue in ordered:
         start, end = float(cue["start"]), float(cue["end"])
         if start < 0 or end <= start or end > audio_duration + 0.5:
@@ -123,7 +124,7 @@ def analyze_subtitle_alignment(
             severity = "info"
             message = "Audio activity overlaps this subtitle interval; speech is not verified."
 
-        if start - previous_end >= GAP_MIN_SECONDS:
+        if previous_end is not None and start - previous_end >= GAP_MIN_SECONDS:
             gap_ratio = _ratio(frames, previous_end, start, threshold)
             if gap_ratio >= GAP_ACTIVITY_RATIO:
                 findings.append({
@@ -134,7 +135,7 @@ def analyze_subtitle_alignment(
                     "audio_activity_ratio": round(gap_ratio, 3),
                     "message": "Audio activity occurs in a gap between subtitle cues; dialogue may be missing.",
                 })
-        if start < previous_end:
+        if previous_end is not None and start < previous_end:
             findings.append({
                 "code": "overlapping_subtitles",
                 "severity": "info",
@@ -153,7 +154,7 @@ def analyze_subtitle_alignment(
             "audio_activity_ratio": round(activity, 3),
             "message": message,
         })
-        previous_end = max(previous_end, end)
+        previous_end = end if previous_end is None else max(previous_end, end)
 
     return {
         "transcript_id": transcript_id,
