@@ -1,15 +1,15 @@
 # DUBX architecture
 
-DUBX is a lightweight media application with a local project engine and optional provider-backed AI capabilities.
+DUBX is a lightweight media application with a local project engine and API-backed AI capabilities.
 
 ## Boundaries
 
 - `apps/`: API, desktop, web, worker, and CLI entry points.
-- `engines/`: independently testable local media and optional AI capability engines.
+- `engines/`: independently testable local media and API-backed capability engines.
 - `core/`: shared domain models, contracts, configuration, errors, and utilities.
 - `orchestration/`: explicit pipeline/job execution, progress, retries, and checkpoints.
 - `providers/`: replaceable external AI and infrastructure service adapters.
-- `plugins/`: opt-in extensions, including any future self-hosted model integrations.
+- `plugins/`: opt-in extensions and external service integrations.
 - `studio/`: project timeline, editing, preview, and review workflows.
 
 ## Lightweight-first rules
@@ -21,7 +21,7 @@ DUBX is a lightweight media application with a local project engine and optional
 5. API calls must disclose data sharing, keep credentials out of logs/project files, and expose provider usage and cost information where available.
 6. Keep source media and large generated artifacts on disk. Use SQLite for local metadata rather than requiring a database server.
 7. Offline/manual workflows remain usable for operations that do not require AI. Provider-backed intelligence requires internet connectivity.
-8. Any self-hosted model implementation remains an opt-in plugin or advanced deployment, separate from default dependencies.
+8. AI processing is performed through external API providers; local AI model runtimes and weights are not supported in the product.
 
 ## Engineering rules
 
