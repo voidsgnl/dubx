@@ -56,4 +56,4 @@ This is a lightweight signal-level heuristic, not speech recognition or semantic
 
 ## Boundaries
 
-Subtitle-derived transcripts are candidates for dialogue, not verified speech. Audio alignment, missing/mistimed cue detection, transcript review controls and automatic fallback transcription for uncovered intervals remain follow-up work. Runtime tests and FFmpeg integration verification remain pending.
+Subtitle-derived transcripts are candidates for dialogue, not verified speech. The current signal-level alignment diagnostics are implemented, but speech verification, precise lead/lag estimation, interactive review controls and automatic fallback transcription for uncovered intervals remain follow-up work. Runtime tests and FFmpeg integration verification remain pending.
