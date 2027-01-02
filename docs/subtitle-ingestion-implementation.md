@@ -41,6 +41,19 @@ The endpoint validates the stream index against the selected media, rejects unsu
 - Editing a transcript creates a child revision. Cue provenance is retained only for segments whose timing and text are unchanged; client-supplied provenance is not trusted.
 - The transcript revision uses the imported media duration and rejects cues extending more than 0.5 seconds beyond it.
 
+## Audio alignment diagnostics
+
+`POST /api/v1/media/{media_id}/transcripts/{transcript_id}/alignment`
+
+The endpoint compares subtitle cue windows with the locally extracted `artifacts/audio/speech.wav`. It reads 16-bit PCM samples in 100 ms windows and calculates RMS activity using a conservative adaptive threshold. The report flags:
+- Cue intervals with little or limited audio activity.
+- Long gaps between cues that contain audio activity (possible missing subtitle dialogue).
+- Overlapping subtitle cues.
+
+Reports are written as separate JSON artifacts under `artifacts/alignments/`; transcript revisions and source subtitle files are not changed. The report explicitly sets `speech_verified` to false.
+
+This is a lightweight signal-level heuristic, not speech recognition or semantic alignment. Music, sound effects and noise can trigger activity; quiet speech or timing offsets can look like low activity. It does not yet estimate exact lead/lag offsets or determine whether detected audio contains dialogue.
+
 ## Boundaries
 
 Subtitle-derived transcripts are candidates for dialogue, not verified speech. Audio alignment, missing/mistimed cue detection, transcript review controls and automatic fallback transcription for uncovered intervals remain follow-up work. Runtime tests and FFmpeg integration verification remain pending.
