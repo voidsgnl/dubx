@@ -12,7 +12,6 @@ from core.speech import TranscriptResult, TranscriptSegment, TranscriptSpeaker
 from engines.media.audio import AudioExtractionError, _find_source
 from engines.projects.repository import ProjectNotFoundError, get_media
 from engines.speech.openai_compatible import OpenAICompatibleSpeechProvider
-from engines.speech.provider import FasterWhisperProvider, SpeechRecognitionProvider
 from engines.subtitles.alignment import SubtitleAlignmentError, analyze_subtitle_alignment
 
 
@@ -23,20 +22,15 @@ class TranscriptionError(Exception):
 
 
 @lru_cache(maxsize=1)
-def _get_provider() -> SpeechRecognitionProvider:
-    selected = os.getenv("DUBX_SPEECH_PROVIDER", "faster-whisper").strip().casefold()
-    if selected == "faster-whisper":
-        return FasterWhisperProvider(
-            model_name=os.environ.get("DUBX_WHISPER_MODEL", "small"),
-            device=os.environ.get("DUBX_WHISPER_DEVICE", "cpu"),
-            compute_type=os.environ.get("DUBX_WHISPER_COMPUTE_TYPE", "int8"),
+def _get_provider() -> OpenAICompatibleSpeechProvider:
+    """Use the configured hosted speech API; no local model is loaded."""
+    selected = os.getenv("DUBX_SPEECH_PROVIDER", "openai-compatible").strip().casefold()
+    if selected not in {"openai", "openai-compatible"}:
+        raise TranscriptionError(
+            "Local speech engines have been removed. Configure an OpenAI-compatible API provider.",
+            503,
         )
-    if selected in {"openai", "openai-compatible"}:
-        return OpenAICompatibleSpeechProvider()
-    raise TranscriptionError(
-        f"Unknown speech provider {selected!r}. Choose 'faster-whisper' or 'openai-compatible'.",
-        503,
-    )
+    return OpenAICompatibleSpeechProvider()
 
 
 async def transcribe_media(
