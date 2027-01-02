@@ -25,7 +25,7 @@ def test_dialogue_adaptation_endpoint_creates_revision(
             "source_transcript_id": str(uuid.uuid4()),
             "source_language": "en",
             "target_language": "fr",
-            "provider": "argos",
+            "provider": "openai-compatible",
             "segments": [{
                 "source_segment_index": 0,
                 "start": 0.0,
