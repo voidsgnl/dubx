@@ -26,6 +26,7 @@ from engines.speech.service import (
     transcribe_media,
     list_subtitle_imports,
     create_transcript_from_subtitle,
+    analyze_transcript_alignment,
 )
 
 router = APIRouter(prefix="/media", tags=["media"])
@@ -195,6 +196,18 @@ def revise_media_transcript(
 ) -> dict[str, object]:
     try:
         return revise_transcript(media_id, transcript_id, edit.segments)
+    except TranscriptionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post(
+    "/{media_id}/transcripts/{transcript_id}/alignment",
+    status_code=status.HTTP_201_CREATED,
+    summary="Analyze subtitle timing against extracted audio",
+)
+def analyze_media_transcript_alignment(media_id: str, transcript_id: str) -> dict[str, object]:
+    try:
+        return analyze_transcript_alignment(media_id, transcript_id)
     except TranscriptionError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
