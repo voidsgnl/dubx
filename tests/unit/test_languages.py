@@ -15,6 +15,8 @@ def test_catalog_contains_repository_language_folders() -> None:
         ("pt_BR", "pt"),
         ("Chichewa", "ny"),
         ("Kiswahili", "sw"),
+        ("English", "en"),
+        ("Japanese", "ja"),
     ],
 )
 def test_normalize_language_code(value: str, expected: str) -> None:
