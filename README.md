@@ -4,7 +4,7 @@ Lightweight movie dubbing and localization studio. DUBX keeps media management, 
 
 > **Status:** early development. The API supports media ingestion, FFmpeg audio preparation, transcript and translation revisions, voice generation integrations, mixing, and standard video export. Existing local AI adapters are optional integrations, not requirements for the default installation. The lightweight architecture and provider API integrations are still being developed.
 
-## Lightweight by design
+## Quality evaluation\n\nDUBX includes an offline evaluation harness for reference-based transcription/translation text metrics, dialogue timing, WAV health and human review ratings. See [the evaluation guide](docs/quality-evaluation.md). It does not upload media or claim to automatically judge translation meaning or perceived voice quality.\n\n## Lightweight by design
 
 DUBX must remain small and usable without downloading large AI models.
 
