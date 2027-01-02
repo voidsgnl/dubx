@@ -44,6 +44,10 @@ See [the lightweight architecture decision](docs/lightweight-architecture.md), [
 - Mix generated dialogue segments at their source timestamps over the original soundtrack or a dialogue-separated background stem, with gain controls, sidechain ducking, loudness normalization, and immutable mix revisions.
 - Run voice generation, soundtrack mixing, and final video rendering through persisted processing jobs with status, cancellation, retry, and restart recovery. Voice generation reports measured segment progress; mix and render operations report indeterminate progress until they finish.
 
+## AI provider configuration
+
+The Studio's AI providers page reads `GET /api/v1/providers/readiness` to show selected speech, translation, and text-to-speech engines, local dependency availability, installed Argos language routes, and configured voice IDs. Hosted providers are marked configured only when `OPENAI_API_KEY` is present; this does not perform a network test or make a paid request. API keys are never returned. Configure providers through environment variables described in [provider setup](providers/README.md).
+
 ## Dubbing modes
 
 Each imported media project has its own dubbing setting. **Standard dubbing** is the default and keeps the source video unchanged; **AI lip synchronization** is an optional mode that can be enabled per project. The setting is persisted at `settings/dubbing.json` inside that project's media directory.
