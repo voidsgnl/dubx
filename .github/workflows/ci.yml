@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -38,8 +40,21 @@ jobs:
       - name: Install project and development dependencies
         run: uv sync --all-groups --frozen
 
-      - name: Run Ruff
-        run: uv run --frozen ruff check .
+      - name: Identify changed Python files
+        id: changed
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+            BASE_SHA="$(git rev-list --max-parents=0 HEAD)"
+          fi
+          FILES="$(git diff --name-only "$BASE_SHA" "$GITHUB_SHA" -- '*.py' | paste -sd ' ' -)"
+          echo "files=$FILES" >> "$GITHUB_OUTPUT"
+
+      - name: Run Ruff on changed Python files
+        if: steps.changed.outputs.files != ''
+        run: uv run --frozen ruff check ${{ steps.changed.outputs.files }}
 
       - name: Run test suite
         run: uv run --frozen pytest

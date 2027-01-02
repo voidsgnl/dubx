@@ -18,10 +18,10 @@ from engines.audio.mixer import (
 from engines.voice.service import (
     VoiceGenerationError,
     generate_translation_voices,
-    get_voice_revision,
     analyze_voice_timing,
-    get_voice_segment_audio,
     fit_voice_segment_timing,
+    get_voice_revision,
+    get_voice_segment_audio,
     list_available_voices,
     list_voice_revisions,
     regenerate_voice_segment,

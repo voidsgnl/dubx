@@ -11,7 +11,7 @@ import wave
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
-from typing import Callable
+from collections.abc import Callable
 
 from core.voice import (
     VoiceGenerationRequest,

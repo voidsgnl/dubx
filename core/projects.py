@@ -129,9 +129,8 @@ class ProcessingJob(BaseModel):
             raise ValueError("Queued jobs cannot have start or finish timestamps.")
         if self.status == "running" and self.started_at is None:
             raise ValueError("Running jobs must have started_at.")
-        if self.status in {"succeeded", "failed", "cancelled"}:
-            if self.finished_at is None:
-                raise ValueError("Finished jobs must have finished_at.")
+        if self.status in {"succeeded", "failed", "cancelled"} and self.finished_at is None:
+            raise ValueError("Finished jobs must have finished_at.")
         if self.status == "succeeded" and self.progress != 100:
             raise ValueError("Successful jobs must have 100 percent progress.")
         if self.status == "failed" and not (self.error_code or self.error_message):

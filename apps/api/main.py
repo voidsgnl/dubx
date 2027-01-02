@@ -1,18 +1,17 @@
 from pathlib import Path
 
-from engines.jobs.service import recover_interrupted_jobs
-
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from apps.api.routes.jobs import router as jobs_router
 from apps.api.routes.health import router as health_router
+from apps.api.routes.jobs import router as jobs_router
 from apps.api.routes.media import router as media_router
 from apps.api.routes.projects import router as projects_router
 from apps.api.routes.rendering import router as rendering_router
 from apps.api.routes.translations import router as translations_router
 from apps.api.routes.voice import router as voice_router
 from apps.api.routes.workflow import router as workflow_router
+from engines.jobs.service import recover_interrupted_jobs
 
 app = FastAPI(
     title="DUBX API",
@@ -29,9 +28,11 @@ app.include_router(voice_router, prefix="/api/v1")
 app.include_router(workflow_router, prefix="/api/v1")
 app.include_router(rendering_router, prefix="/api/v1")
 
+
 @app.on_event("startup")
 def recover_jobs_on_startup() -> None:
     recover_interrupted_jobs()
+
 
 # Serve the lightweight, same-origin Studio without introducing a frontend build
 # toolchain or a separate development server.

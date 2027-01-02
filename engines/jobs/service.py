@@ -9,8 +9,14 @@ from core.projects import ProcessingJob, utc_now
 from core.voice import VoiceGenerationRequest
 from engines.audio.mixer import AudioMixError, create_audio_mix
 from engines.projects.repository import (
-    ProjectNotFoundError, create_processing_job, get_media, get_processing_job,
-    list_processing_jobs, list_projects, list_project_media, update_processing_job,
+    ProjectNotFoundError,
+    create_processing_job,
+    get_media,
+    get_processing_job,
+    list_processing_jobs,
+    list_project_media,
+    list_projects,
+    update_processing_job,
 )
 from engines.rendering.renderer import RenderError, RenderRequest, create_render
 from engines.voice.service import VoiceGenerationError, generate_translation_voices
@@ -143,7 +149,7 @@ async def _execute_job(job_id: str) -> None:
             if current.status in {"queued", "running"}:
                 _save(current, status="failed", message="Job failed", error_code=type(exc).__name__,
                     error_message=str(exc)[:2000], finished_at=utc_now())
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - persist unexpected worker failures
             current = get_processing_job(UUID(job_id))
             if current.status in {"queued", "running"}:
                 _save(current, status="failed", message="Job failed", error_code="unexpected_error",
