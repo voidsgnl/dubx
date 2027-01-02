@@ -17,6 +17,7 @@ from engines.voice.service import VoiceGenerationError, generate_translation_voi
 
 _tasks: dict[str, asyncio.Task] = {}
 _locks: dict[str, asyncio.Lock] = {}
+_worker_semaphore = asyncio.Semaphore(1)
 
 
 class JobServiceError(Exception):
@@ -73,6 +74,12 @@ def _schedule(job: ProcessingJob) -> None:
 
 
 async def _run_job(job_id: str) -> None:
+    # One heavyweight job at a time keeps the lightweight local app responsive.
+    async with _worker_semaphore:
+        await _execute_job(job_id)
+
+
+async def _execute_job(job_id: str) -> None:
     lock = _locks.setdefault(job_id, asyncio.Lock())
     async with lock:
         try:
