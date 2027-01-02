@@ -2,13 +2,46 @@ const API="/api/v1", $=id=>document.getElementById(id);
 let projects=[],allMedia=[],languageCatalog=[],selectedProject=null,selectedMedia=null,transcripts=[],translations=[],currentTranscript=null,currentTranslation=null,toastTimer,hasBootstrapped=false,editingDialogue=false,pendingOffsetPreview=null;
 async function loadLanguageCatalog(){try{const result=await api("/languages");languageCatalog=result.languages||[];const select=$("target-language"),previous=select.value;select.replaceChildren();for(const language of languageCatalog){const option=document.createElement("option");option.value=language.code;option.textContent=language.native_name===language.name?language.name:language.native_name+" — "+language.name;select.append(option)}if(languageCatalog.some(language=>language.code===previous))select.value=previous;else if(languageCatalog.some(language=>language.code==="fr"))select.value="fr"}catch(error){console.warn("Language catalog unavailable; using the built-in language choices.",error)}}
 async function api(path,options={}){const r=await fetch(API+path,options),type=r.headers.get("content-type")||"",data=type.includes("json")?await r.json():await r.text();if(!r.ok){const d=data&&typeof data==="object"?data.detail:data;throw new Error(typeof d==="string"?d:JSON.stringify(d)||"Request failed ("+r.status+")")}return data}
+function providerStatusLabel(status){return ({ready:"Ready",configured:"Configured",needs_credentials:"Credentials needed",dependency_missing:"Install dependency",voices_missing:"Add voice models",no_language_pairs:"No language routes",not_selected:"Not selected",optional:"Optional"})[status]||status.replaceAll("_"," ")}
+function renderProviderCard(container,provider,icon){
+ const card=safe(container,"article","provider-card provider-status-card");
+ safe(card,"span","provider-icon",icon);
+ const body=safe(card,"div","provider-card-body");
+ const heading=safe(body,"div","provider-card-heading");
+ safe(heading,"h3","",provider.name);
+ safe(heading,"span","provider-status-badge status-"+provider.status,providerStatusLabel(provider.status));
+ if(provider.selected)safe(body,"div","provider-selected","CURRENTLY SELECTED");
+ if(provider.model)safe(body,"p","provider-model","Model · "+provider.model);
+ safe(body,"p","provider-detail",provider.detail||"");
+ if(provider.voices?.length){const section=safe(body,"div","provider-capability");safe(section,"b","","Available voices · "+provider.voices.length);const chips=safe(section,"div","provider-chips");provider.voices.forEach(v=>safe(chips,"span","provider-chip",v))}
+ if(provider.language_pairs?.length){const section=safe(body,"div","provider-capability");safe(section,"b","","Installed language routes · "+provider.language_pairs.length);const chips=safe(section,"div","provider-chips");provider.language_pairs.slice(0,24).forEach(pair=>safe(chips,"span","provider-chip",pair.source_language+" → "+pair.target_language));if(provider.language_pairs.length>24)safe(section,"small","provider-more","+"+(provider.language_pairs.length-24)+" more routes")}
+ if(provider.language_support==="provider_dependent")safe(body,"small","provider-footnote","Language support is determined by the configured provider.");
+}
+async function loadProviderReadiness(){
+ const container=$("provider-readiness");if(!container)return;
+ container.replaceChildren();safe(container,"div","loading-state","Checking provider configuration…");
+ try{
+  const data=await api("/providers/readiness");container.replaceChildren();
+  [["Speech recognition",data.providers.speech,"Aa"],["Translation",data.providers.translation,"文"],["Voice synthesis",data.providers.text_to_speech,"◖"]].forEach(([title,group,icon])=>{
+   const section=safe(container,"section","provider-group");safe(section,"h2","provider-group-title",title);
+   const cards=safe(section,"div","provider-options");group.options.forEach(provider=>renderProviderCard(cards,provider,icon));
+  });
+  const adaptation=data.providers.adaptation,section=safe(container,"section","provider-group");safe(section,"h2","provider-group-title","Dialogue adaptation");
+  const card=safe(section,"article","provider-card provider-status-card");safe(card,"span","provider-icon","✦");
+  const body=safe(card,"div","provider-card-body");const heading=safe(body,"div","provider-card-heading");
+  safe(heading,"h3","",adaptation.name);safe(heading,"span","provider-status-badge status-optional","Optional");
+  safe(body,"p","provider-model","Model · "+adaptation.model);safe(body,"p","provider-detail",adaptation.detail);
+  safe(body,"small","provider-footnote","Endpoint · "+adaptation.endpoint);
+  safe(container,"p","provider-footer","Status reflects local dependencies and saved configuration. Hosted connectivity is confirmed only when a real operation runs.");
+ }catch(error){container.replaceChildren();safe(container,"div","empty-state","Could not load provider readiness: "+error.message)}
+}
 function toast(message,error=false){const el=$("toast");el.textContent=message;el.className="toast show"+(error?" error":"");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.className="toast",4200)}
 function status(message){$("studio-status").textContent=message}
 function fmtDate(v){if(!v)return"Recently updated";const d=new Date(v);return isNaN(d)? "Recently updated":d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}
 function fmtTime(s){s=Math.max(0,Number(s)||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=(s%60).toFixed(1).padStart(4,"0");return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+sec}
 function fmtDuration(s){s=Number(s)||0;return Math.floor(s/60)+"m "+Math.floor(s%60)+"s"}
 function safe(el,tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;el.append(n);return n}
-function showView(name){document.querySelectorAll(".view").forEach(v=>{const active=v.id==="view-"+name;v.classList.toggle("active",active);v.setAttribute("aria-hidden",String(!active))});document.querySelectorAll(".nav-link[data-view]").forEach(b=>{const active=b.dataset.view===name;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});$("page-crumb").textContent=name==="studio"?"Studio":name==="home"?"Home":name[0].toUpperCase()+name.slice(1);if(name==="projects")renderAllProjects();if(name==="media")renderMediaLibrary();if(name==="subtitles")syncSelector("subtitle");if(name==="voices"){syncSelector("voice");refreshVoiceView()}if(name==="settings")syncSelector("settings")}
+function showView(name){document.querySelectorAll(".view").forEach(v=>{const active=v.id==="view-"+name;v.classList.toggle("active",active);v.setAttribute("aria-hidden",String(!active))});document.querySelectorAll(".nav-link[data-view]").forEach(b=>{const active=b.dataset.view===name;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});$("page-crumb").textContent=name==="studio"?"Studio":name==="home"?"Home":name[0].toUpperCase()+name.slice(1);if(name==="projects")renderAllProjects();if(name==="media")renderMediaLibrary();if(name==="subtitles")syncSelector("subtitle");if(name==="voices"){syncSelector("voice");refreshVoiceView()}if(name==="settings")syncSelector("settings");if(name==="providers")loadProviderReadiness()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b){e.preventDefault();showView(b.dataset.view)}});
 function card(project){const b=document.createElement("button");b.className="project-card";b.type="button";const top=safe(b,"div","project-card-top"),ic=safe(top,"span","project-icon","▣");safe(top,"span","project-status",(project.status||"active").toUpperCase());safe(b,"h3","",project.name);safe(b,"small","",fmtDate(project.updated_at));b.addEventListener("click",()=>openProject(project.project_id));return b}
 function renderProjects(){const list=$("project-list");list.replaceChildren();if(!projects.length){safe(list,"div","empty-state","No projects yet. Create your first localization project.");return}projects.slice(0,3).forEach(p=>list.append(card(p)))}
@@ -181,6 +214,7 @@ $("media-file").addEventListener("change",e=>$("file-label").textContent=e.targe
 $("import-form").addEventListener("submit",async e=>{e.preventDefault();const file=$("media-file").files[0],pid=$("import-project").value;if(!file||!pid){toast("Choose a project and a video file.",true);return}const b=$("import-button");b.disabled=true;try{const fd=new FormData();fd.append("file",file);const result=await api("/media/import?project_id="+encodeURIComponent(pid),{method:"POST",body:fd});$("import-dialog").close();$("import-form").reset();$("file-label").textContent="Choose a video file";await loadAll();toast("Imported "+result.filename);openProject(pid,result.media_id)}catch(err){toast(err.message,true)}finally{b.disabled=false}});
 $("back-dashboard").addEventListener("click",()=>{localStorage.removeItem("dubx:lastProject");selectedProject=null;selectedMedia=null;showView("projects")});$("studio-media-select").addEventListener("change",async e=>{editingDialogue=false;selectedMedia=allMedia.find(m=>m.media_id===e.target.value)||null;await loadWorkspace()});
 $("refresh-button").addEventListener("click",loadAll);
+$("providers-refresh").addEventListener("click",loadProviderReadiness);
 $("media-search").addEventListener("input",renderMediaLibrary);
 $("subtitle-project").addEventListener("change",()=>fillMediaSelect("subtitle"));$("voice-project").addEventListener("change",()=>{fillMediaSelect("voice");refreshVoiceView()});$("settings-project").addEventListener("change",()=>fillMediaSelect("settings"));
 $("subtitle-refresh").addEventListener("click",loadSubtitlesAndTranscripts);
