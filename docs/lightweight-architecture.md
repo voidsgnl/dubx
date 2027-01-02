@@ -83,4 +83,4 @@ Features that need AI intelligence must clearly show that a provider connection 
 
 ## Current repository status
 
-Local Faster-Whisper, Pyannote, Argos, Ollama, Piper and MuseTalk execution paths are being removed. Speech transcription, translation, dialogue adaptation and voice generation now use hosted API adapters. Remote diarization and lip-sync integrations remain future provider work. The base application does not install AI model runtimes or weights.
+Local Faster-Whisper, Pyannote, Argos, Ollama, Piper and MuseTalk execution paths have been removed. Speech transcription, translation, dialogue adaptation and voice generation now use hosted API adapters. Remote diarization and lip-sync integrations remain future provider work. The base application does not install AI model runtimes or weights.
