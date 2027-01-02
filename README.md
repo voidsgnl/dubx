@@ -66,9 +66,9 @@ Subtitle parsing, stream discovery, cue normalization, basic timing checks, and 
 
 ## DUBX Studio
 
-The initial lightweight Studio is served by the FastAPI application at `http://127.0.0.1:8000/`. It provides a local project library, project creation, source-video import into an existing project, and a per-project list of imported media assets. The interface uses plain HTML, CSS, and JavaScript so the standard application does not need a Node.js toolchain or a separate frontend service.
+DUBX Studio is served by the FastAPI application at `http://127.0.0.1:8000/`. The redesigned workspace includes a project dashboard, project and media libraries, a dubbing workspace, subtitle management, transcript and translation views, a local voice library, provider overview, and per-media dubbing settings. It uses plain HTML, CSS, and JavaScript, keeping the standard application free of a separate frontend build service.
 
-The Studio currently connects to `GET/POST /api/v1/projects` and `POST /api/v1/media/import`. Transcript editing, timeline preview, voice assignment, provider configuration, and export controls will be added as the corresponding workspace workflows are implemented.
+The Studio connects to the project and media APIs, subtitle import and embedded-stream extraction, subtitle-derived transcript creation, transcript and translation revisions, local voice catalog and generated voice revisions, and dubbing settings. The workspace keeps the same-origin API and local media architecture.
 
 ## Development setup
 
