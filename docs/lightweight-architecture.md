@@ -39,7 +39,7 @@ Measure package size, installed dependency footprint, idle memory use, and start
 | Face-to-speaker intelligence | User-selected provider or optional plugin | Optional |
 | Lip synchronization | Specialized user-selected provider | Optional API |
 
-A capability may have an optional self-hosted implementation in the future, but it must be isolated as an opt-in plugin or advanced deployment. It must not increase the default installation footprint.
+DUBX's supported AI path is through external APIs. Local model runtimes and self-hosted AI engines are not part of the product installation.
 
 ## API provider behavior
 
@@ -83,6 +83,4 @@ Features that need AI intelligence must clearly show that a provider connection 
 
 ## Current repository status
 
-The repository contains optional local adapters for Faster-Whisper, pyannote, Argos Translate, Ollama-based adaptation, Piper, and a MuseTalk worker boundary. These were developed before this lightweight-first decision was made. They are not evidence that the standard DUBX installation should require those packages or model assets. Retain or refactor them as optional integrations; do not install their extras or download their weights as part of the default setup.
-
-This document defines the target architecture. It does not claim that external API adapters, provider billing, complete offline workflows, or the final lightweight desktop package are already implemented.
+Local Faster-Whisper, Pyannote, Argos, Ollama, Piper and MuseTalk execution paths are being removed. Speech transcription, translation, dialogue adaptation and voice generation now use hosted API adapters. Remote diarization and lip-sync integrations remain future provider work. The base application does not install AI model runtimes or weights.
