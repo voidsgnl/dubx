@@ -31,7 +31,7 @@ router = APIRouter(prefix="/media", tags=["voice"])
 
 
 @router.get("/voice-models", summary="List voices available from the configured text-to-speech provider")
-def list_local_voice_models() -> list[dict[str, str]]:
+def list_provider_voices() -> list[dict[str, str]]:
     return list_available_voices()
 
 
