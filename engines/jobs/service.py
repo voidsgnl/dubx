@@ -165,12 +165,13 @@ async def cancel_job(job_id: str, media_id: str) -> ProcessingJob:
     job = get_job(job_id, media_id)
     if job.status not in {"queued", "running"}:
         raise JobServiceError("Only queued or running jobs can be cancelled.", 409)
+    # Persist cancellation first so a task cancelled before its first event-loop
+    # turn cannot leave a permanently queued record behind.
+    cancelled = _save(job, status="cancelled", message="Job cancelled", finished_at=utc_now())
     task = _tasks.get(job_id)
     if task is not None and not task.done():
         task.cancel()
-    else:
-        _save(job, status="cancelled", message="Job cancelled", finished_at=utc_now())
-    return get_job(job_id, media_id)
+    return cancelled
 
 
 async def retry_job(job_id: str, media_id: str) -> ProcessingJob:
